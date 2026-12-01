@@ -5,7 +5,7 @@ import {
 
 const actions = [
   {
-    title: 'Learn About Us',
+    title: 'About Us',
     desc: 'Our roots, founder & vision',
     href: '/about',
     icon: Info,
@@ -14,7 +14,7 @@ const actions = [
     borderColor: 'border-blue-500/20',
   },
   {
-    title: 'Upcoming Events',
+    title: 'Events',
     desc: 'Services, conferences & RSVP',
     href: '/events',
     icon: Calendar,
@@ -23,7 +23,7 @@ const actions = [
     borderColor: 'border-emerald-500/20',
   },
   {
-    title: 'Giving & Tithes',
+    title: 'Giving & Resources',
     desc: 'Easy M-Pesa & bank giving',
     href: '/giving',
     icon: Heart,
@@ -32,7 +32,7 @@ const actions = [
     borderColor: 'border-amber-500/20',
   },
   {
-    title: 'Explore Gallery',
+    title: 'Our Gallery',
     desc: 'Outreach & fellowship photos',
     href: '/gallery',
     icon: Images,
@@ -41,7 +41,7 @@ const actions = [
     borderColor: 'border-purple-500/20',
   },
   {
-    title: 'Sermons & Blogs',
+    title: 'Blogs & Sermons',
     desc: 'Pastoral messages & wisdom',
     href: '/blog',
     icon: BookOpen,
@@ -62,7 +62,7 @@ const actions = [
 
 export default function QuickLinks() {
   return (
-    <section className="relative w-full py-8 sm:py-12 bg-background border-b border-border/60">
+    <section className="relative w-full py-8 sm:py-12 bg-background border-b border-border/60 md:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
           <div>

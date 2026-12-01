@@ -6,6 +6,7 @@ import { ArrowRight, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react'
 const slides = [
     { 
         image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1795639435/Prayer_zlqmjn.jpg',
+        objectPosition: 'object-[center_25%]',
         heading: 'PRAYER',
         mainStatement: 'Where hearts meet God.',
         supportingText: 'Where hearts meet God, faith is strengthened, lives are transformed, and we grow together in the power of prayer and fellowship with Him.',
@@ -14,6 +15,7 @@ const slides = [
     },
     { 
         image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1795639465/word_qtlpqq.jpg',
+        objectPosition: 'object-[center_25%]',
         heading: 'THE WORD',
         mainStatement: 'Truth that transforms lives.',
         supportingText: 'Rooted in the truth of God\'s Word, we grow in wisdom, deepen our understanding of His will, and allow His teachings to transform our daily lives.',
@@ -22,6 +24,7 @@ const slides = [
     },
     { 
         image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1795639450/worship_lzzjz7.jpg',
+        objectPosition: 'object-[center_20%]',
         heading: 'WORSHIP',
         mainStatement: 'Lives surrendered to His glory.',
         supportingText: 'Living to glorify Him in all we do, offering our hearts in genuine worship and surrendering every part of our lives to His honour and praise.',
@@ -87,7 +90,7 @@ export default function Hero() {
 
     return (
         <section
-            className="relative w-full min-h-[66vh] sm:min-h-[75vh] md:min-h-[85vh] flex items-center justify-center overflow-hidden bg-[#000d1a]"
+            className="relative w-full min-h-[75vh] sm:min-h-[82vh] md:min-h-[max(88vh,640px)] lg:min-h-[max(90vh,680px)] flex items-center justify-center overflow-hidden bg-[#000d1a]"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
         >
@@ -103,15 +106,15 @@ export default function Hero() {
                     <img
                         src={slide.image}
                         alt={`${slide.heading} - ${slide.mainStatement}`}
-                        className="w-full h-full object-cover object-center"
+                        className={`w-full h-full object-cover ${slide.objectPosition || 'object-[center_25%]'}`}
                         loading={i === 0 ? 'eager' : 'lazy'}
                     />
                 </div>
             ))}
 
             {/* Gradient Overlays for optimal text legibility and deep brand atmosphere */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#000d1a] via-[#000d1a]/70 to-[#000d1a]/55 z-10 pointer-events-none" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(0,10,25,0.75)_100%)] z-10 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#000d1a]/90 via-[#000d1a]/60 to-[#000d1a]/45 z-10 pointer-events-none" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(0,10,25,0.68)_100%)] z-10 pointer-events-none" />
 
             {/* Subtle glow orb */}
             <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#0096FF]/15 rounded-full blur-[120px] pointer-events-none z-10" />
@@ -133,7 +136,7 @@ export default function Hero() {
             </button>
 
             {/* Content Container */}
-            <div className="relative z-20 w-full max-w-4xl mx-auto px-5 sm:px-6 md:px-8 pt-16 sm:pt-20 pb-12 sm:pb-16 text-center flex flex-col items-center justify-center">
+            <div className="relative z-20 w-full max-w-4xl mx-auto px-5 sm:px-6 md:px-16 py-14 sm:py-16 md:py-20 text-center flex flex-col items-center justify-center">
                 <AnimatePresence mode="wait">
                     <motion.div
                         key={current}
