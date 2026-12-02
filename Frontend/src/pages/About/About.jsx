@@ -84,12 +84,8 @@ export default function About() {
                             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
                                 Meet Our Founder
                             </h3>
-                            <p className="text-white/90 leading-relaxed text-sm sm:text-base">
-                                Mr Abacy Young is the founder and visionary leader of JET Ministries International.
-                            </p>
-                            <p className="text-white/80 leading-relaxed text-sm sm:text-base">
-                                His leadership is characterized by humility, profound biblical insight, and
-                                a relentless passion for empowering the next generation of leaders to win.
+                            <p className="text-white/90 leading-relaxed text-sm sm:text-base max-w-2xl mx-auto md:mx-0">
+                                Mr. Abacy Young is the visionary founder and leader of JET Ministries International. Driven by profound biblical insight and deep humility, his leadership is defined by a relentless passion for empowering the next generation. Under his guidance, the ministry has grown from a small three-member healing ministry into a global movement dedicated to helping people grow spiritually, influence society, and make a meaningful economic impact.
                             </p>
                         </div>
 
