@@ -67,7 +67,18 @@ export default function About() {
                         variants={fadeUp}
                         className="relative flex flex-col items-center md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible p-6 sm:p-10 md:p-0 md:min-h-[280px]"
                     >
-                        {/* Text — appears first on mobile, left side on desktop */}
+                        {/* Mobile Founder Image — above Leadership text, safe top-focused crop */}
+                        <div className="mb-6 md:hidden flex justify-center">
+                            <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
+                                <img
+                                    src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
+                                    alt="Mr Abacy Young - Founder"
+                                    className="w-full h-full object-cover object-[center_20%]"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Text — below photo on mobile, left side on desktop */}
                         <div className="relative z-10 md:p-14 md:max-w-[58%] space-y-3 sm:space-y-4 text-center md:text-left">
                             <p className="text-white/70 text-xs font-bold uppercase tracking-[0.2em]">Leadership</p>
                             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
@@ -80,17 +91,6 @@ export default function About() {
                                 His leadership is characterized by humility, profound biblical insight, and
                                 a relentless passion for empowering the next generation of leaders to win.
                             </p>
-                        </div>
-
-                        {/* Mobile Founder Image — rounded square frame with overflow hidden, shifted & slightly zoomed from bottom */}
-                        <div className="mt-8 md:hidden flex justify-center">
-                            <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
-                                <img
-                                    src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
-                                    alt="Mr Abacy Young - Founder"
-                                    className="w-full h-full object-cover object-bottom max-md:scale-[1.2] max-md:origin-bottom"
-                                />
-                            </div>
                         </div>
 
                         {/* Founder image — desktop anchored bottom-right */}
