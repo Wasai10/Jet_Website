@@ -146,7 +146,7 @@ export default function About() {
                     variants={{
                         visible: { transition: { staggerChildren: 0.15 } }
                     }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 max-w-6xl mx-auto"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-6xl mx-auto"
                 >
                     {ministryHighlights.map(({ title, description, icon: Icon }) => (
                         <motion.div
@@ -155,18 +155,18 @@ export default function About() {
                                 hidden: { opacity: 0, y: 30 },
                                 visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
                             }}
-                            className="flex items-start gap-3.5 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 sm:p-5 rounded-xl shadow-lg w-full text-left cursor-default select-text"
+                            className="flex items-start gap-3 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-3 sm:p-3.5 rounded-xl shadow-md w-full text-left cursor-default select-text"
                         >
                             {/* Icon Container */}
-                            <div className="w-10 h-10 rounded-full bg-[#0096FF]/10 border border-[#0096FF]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                                <Icon className="w-5 h-5 text-[#0096FF] dark:text-[#87CEEB]" aria-hidden="true" />
+                            <div className="w-8 h-8 rounded-full bg-[#0096FF]/10 border border-[#0096FF]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <Icon className="w-4 h-4 text-[#0096FF] dark:text-[#87CEEB]" aria-hidden="true" />
                             </div>
                             {/* Text Info */}
                             <div className="flex-grow min-w-0">
-                                <h4 className="text-[15px] font-bold text-foreground leading-snug">
+                                <h4 className="text-sm font-bold text-foreground leading-tight">
                                     {title}
                                 </h4>
-                                <p className="text-xs sm:text-[13px] text-foreground/70 leading-relaxed mt-1">
+                                <p className="text-[11px] sm:text-xs text-foreground/65 leading-snug mt-0.5">
                                     {description}
                                 </p>
                             </div>
