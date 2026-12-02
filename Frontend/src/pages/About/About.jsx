@@ -65,39 +65,37 @@ export default function About() {
                         whileInView="visible"
                         viewport={{ once: true }}
                         variants={fadeUp}
-                        className="relative bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible p-6 sm:p-10 md:py-0 md:px-10 md:min-h-[280px]"
+                        className="relative flex flex-col items-center md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible p-6 sm:p-10 md:p-0 md:min-h-[280px]"
                     >
-                        <div className="flex flex-col items-center md:flex-row md:items-center md:justify-center md:gap-12 lg:gap-16 md:max-w-[1040px] md:mx-auto">
-                            {/* Mobile Founder Image — above Leadership text, balanced portrait framing */}
-                            <div className="mb-6 md:hidden flex justify-center">
-                                <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
-                                    <img
-                                        src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
-                                        alt="Mr Abacy Young - Founder"
-                                        className="w-full h-full object-cover object-[center_45%] scale-[1.06]"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Text — below photo on mobile, left side of centered group on desktop */}
-                            <div className="relative z-10 md:py-14 md:max-w-[600px] space-y-3 sm:space-y-4 text-center md:text-left">
-                                <p className="text-white/70 text-xs font-bold uppercase tracking-[0.2em]">Leadership</p>
-                                <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
-                                    Meet Our Founder
-                                </h3>
-                                <p className="text-white/90 leading-relaxed text-sm sm:text-base max-w-2xl mx-auto md:mx-0">
-                                    Mr. Abacy Young is the visionary founder and leader of JET Ministries International. Driven by profound biblical insight and deep humility, his leadership is defined by a relentless passion for empowering the next generation. Under his guidance, the ministry has grown from a small three-member healing ministry into a global movement dedicated to helping people grow spiritually, influence society, and make a meaningful economic impact.
-                                </p>
-                            </div>
-
-                            {/* Founder image — desktop, grouped beside text & bottom-aligned */}
-                            <div className="hidden md:flex md:items-end md:self-end md:shrink-0 md:-mt-12 md:h-[330px] pointer-events-none">
+                        {/* Mobile Founder Image — above Leadership text, balanced portrait framing */}
+                        <div className="mb-6 md:hidden flex justify-center">
+                            <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
                                 <img
                                     src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
-                                    alt="Founder"
-                                    className="h-full w-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.35)]"
+                                    alt="Mr Abacy Young - Founder"
+                                    className="w-full h-full object-cover object-[center_45%] scale-[1.06]"
                                 />
                             </div>
+                        </div>
+
+                        {/* Text — below photo on mobile, left side on desktop */}
+                        <div className="relative z-10 md:p-14 md:max-w-[58%] space-y-3 sm:space-y-4 text-center md:text-left">
+                            <p className="text-white/70 text-xs font-bold uppercase tracking-[0.2em]">Leadership</p>
+                            <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
+                                Meet Our Founder
+                            </h3>
+                            <p className="text-white/90 leading-relaxed text-sm sm:text-base max-w-2xl mx-auto md:mx-0">
+                                Mr. Abacy Young is the visionary founder and leader of JET Ministries International. Driven by profound biblical insight and deep humility, his leadership is defined by a relentless passion for empowering the next generation. Under his guidance, the ministry has grown from a small three-member healing ministry into a global movement dedicated to helping people grow spiritually, influence society, and make a meaningful economic impact.
+                            </p>
+                        </div>
+
+                        {/* Founder image — desktop anchored bottom-right */}
+                        <div className="absolute right-10 bottom-0 h-[115%] pointer-events-none hidden md:block">
+                            <img
+                                src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
+                                alt="Founder"
+                                className="h-full w-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.35)]"
+                            />
                         </div>
                     </motion.div>
                 </div>
