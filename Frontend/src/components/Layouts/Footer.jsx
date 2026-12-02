@@ -1,12 +1,31 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, Phone, Mail, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
+import { MapPin, Phone, Mail, Loader2, CheckCircle2, AlertCircle, Copy, Check } from 'lucide-react'
 import { newsletterService } from '@/api/newsletter.service'
 
 export default function Footer() {
     const [email, setEmail] = useState('')
     const [submitting, setSubmitting] = useState(false)
     const [feedback, setFeedback] = useState(null)
+    const [copiedField, setCopiedField] = useState(null)
+    const copyTimerRef = useRef(null)
+
+    useEffect(() => {
+        return () => {
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+        }
+    }, [])
+
+    const handleCopy = (value, field) => {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(value).catch(() => {})
+        }
+        setCopiedField(field)
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+        copyTimerRef.current = setTimeout(() => {
+            setCopiedField(null)
+        }, 2000)
+    }
 
     const handleSubscribe = async (e) => {
         e.preventDefault()
@@ -146,17 +165,69 @@ export default function Footer() {
                                 <MapPin className="w-5 h-5 text-foreground/70 shrink-0 mt-0.5" />
                                 <span className="leading-relaxed">Nairobi, Kenya</span>
                             </li>
-                            <li className="flex items-center space-x-3 text-foreground/90">
-                                <Phone className="w-5 h-5 text-foreground/70 shrink-0" />
-                                <a href="tel:+254143438896" className="hover:text-[#3B82F6] transition-colors duration-300 font-medium py-1">
-                                    +254 143 438896
-                                </a>
+                            <li className="flex items-center justify-between gap-2 text-foreground/90">
+                                <div className="flex items-center space-x-3 min-w-0">
+                                    <Phone className={`w-5 h-5 shrink-0 transition-colors duration-300 ${copiedField === 'phone' ? 'text-emerald-400' : 'text-foreground/70'}`} />
+                                    <a
+                                        href="tel:+254143438896"
+                                        onClick={() => handleCopy('+254 143 438896', 'phone')}
+                                        className="hover:text-blue-400 hover:underline transition-colors duration-300 font-medium py-1"
+                                    >
+                                        +254 143 438896
+                                    </a>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy('+254 143 438896', 'phone')}
+                                    aria-label="Copy phone number"
+                                    title="Copy phone number"
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium shrink-0 transition-all duration-200 cursor-pointer ${
+                                        copiedField === 'phone'
+                                            ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400'
+                                            : 'text-foreground/50 hover:text-blue-400 hover:bg-foreground/5'
+                                    }`}
+                                >
+                                    {copiedField === 'phone' ? (
+                                        <>
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>Copied!</span>
+                                        </>
+                                    ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                </button>
                             </li>
-                            <li className="flex items-center space-x-3 text-foreground/90">
-                                <Mail className="w-5 h-5 text-foreground/70 shrink-0" />
-                                <a href="mailto:jet.ministriesintl@gmail.com" className="hover:text-[#3B82F6] transition-colors duration-300 font-medium py-1 break-all">
-                                    jet.ministriesintl@gmail.com
-                                </a>
+                            <li className="flex items-center justify-between gap-2 text-foreground/90">
+                                <div className="flex items-center space-x-3 min-w-0">
+                                    <Mail className={`w-5 h-5 shrink-0 transition-colors duration-300 ${copiedField === 'email' ? 'text-emerald-400' : 'text-foreground/70'}`} />
+                                    <a
+                                        href="mailto:jet.ministriesintl@gmail.com"
+                                        onClick={() => handleCopy('jet.ministriesintl@gmail.com', 'email')}
+                                        className="hover:text-blue-400 hover:underline transition-colors duration-300 font-medium py-1 break-all"
+                                    >
+                                        jet.ministriesintl@gmail.com
+                                    </a>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCopy('jet.ministriesintl@gmail.com', 'email')}
+                                    aria-label="Copy email address"
+                                    title="Copy email address"
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium shrink-0 transition-all duration-200 cursor-pointer ${
+                                        copiedField === 'email'
+                                            ? 'bg-emerald-500/15 text-emerald-500 dark:text-emerald-400'
+                                            : 'text-foreground/50 hover:text-blue-400 hover:bg-foreground/5'
+                                    }`}
+                                >
+                                    {copiedField === 'email' ? (
+                                        <>
+                                            <Check className="w-3.5 h-3.5" />
+                                            <span>Copied!</span>
+                                        </>
+                                    ) : (
+                                        <Copy className="w-3.5 h-3.5" />
+                                    )}
+                                </button>
                             </li>
                         </ul>
                     </div>
@@ -219,7 +290,7 @@ export default function Footer() {
 
                 <div className="mt-16 pt-8 border-t border-foreground/10 flex flex-col items-center justify-between">
                     <p className="text-center text-foreground/50 text-xs tracking-wider font-light">
-                        © 2026 JET Ministries International - Registered as Stella Generation Kenya. All rights reserved.
+                        © 2026 JET Ministries International. All rights reserved.
                     </p>
                 </div>
             </div>

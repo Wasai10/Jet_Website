@@ -65,20 +65,9 @@ export default function About() {
                         whileInView="visible"
                         viewport={{ once: true }}
                         variants={fadeUp}
-                        className="relative bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-visible min-h-[260px]"
+                        className="relative flex flex-col md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible min-h-[260px]"
                     >
-                        {/* Mobile Founder Image Avatar */}
-                        <div className="flex md:hidden justify-center pt-6 px-6">
-                            <div className="w-28 h-28 rounded-2xl overflow-hidden border-2 border-white/40 shadow-xl bg-slate-900/30">
-                                <img
-                                    src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
-                                    alt="Mr Abacy Young - Founder"
-                                    className="w-full h-full object-cover object-top"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Text */}
+                        {/* Text — appears first on mobile, left side on desktop */}
                         <div className="relative z-10 p-6 sm:p-10 md:p-14 md:max-w-[58%] space-y-3 sm:space-y-4 text-center md:text-left">
                             <p className="text-white/70 text-xs font-bold uppercase tracking-[0.2em]">Leadership</p>
                             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
@@ -91,6 +80,15 @@ export default function About() {
                                 His leadership is characterized by humility, profound biblical insight, and
                                 a relentless passion for empowering the next generation of leaders to win.
                             </p>
+                        </div>
+
+                        {/* Mobile Founder Image — stacked below text, fits cleanly inside card */}
+                        <div className="flex md:hidden justify-center px-6 pt-2">
+                            <img
+                                src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
+                                alt="Mr Abacy Young - Founder"
+                                className="w-full max-w-sm mx-auto h-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.35)]"
+                            />
                         </div>
 
                         {/* Founder image — desktop anchored bottom-right */}
