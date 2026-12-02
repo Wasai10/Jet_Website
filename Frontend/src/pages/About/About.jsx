@@ -82,13 +82,15 @@ export default function About() {
                             </p>
                         </div>
 
-                        {/* Mobile Founder Image — sits directly below text as a clean circular portrait */}
+                        {/* Mobile Founder Image — rounded square frame with overflow hidden, shifted & slightly zoomed from bottom */}
                         <div className="mt-8 md:hidden flex justify-center">
-                            <img
-                                src="https://res.cloudinary.com/dxeuvtxys/image/upload/c_fill,g_face,w_512,h_512/v1791274966/Mr_Abacy_an0dpz.jpg"
-                                alt="Mr Abacy Young - Founder"
-                                className="w-56 h-56 sm:w-64 sm:h-64 rounded-full object-cover shadow-lg border-4 border-white/25"
-                            />
+                            <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
+                                <img
+                                    src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
+                                    alt="Mr Abacy Young - Founder"
+                                    className="w-full h-full object-cover object-bottom max-md:scale-[1.2] max-md:origin-bottom"
+                                />
+                            </div>
                         </div>
 
                         {/* Founder image — desktop anchored bottom-right */}
