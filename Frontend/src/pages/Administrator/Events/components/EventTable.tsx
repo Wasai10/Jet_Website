@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users, Repeat, Bell, Video } from "lucide-react";
+import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users, Repeat, Video } from "lucide-react";
 import type { Event } from "@/api/events.service";
 import {
   eventUsesReminder,
@@ -13,7 +13,6 @@ interface Props {
   onEdit: (event: Event) => void;
   onDelete: (event: Event) => void;
   onViewRsvps: (event: Event) => void;
-  onViewReminders: (event: Event) => void;
 }
 
 function formatDate(iso?: string | null) {
@@ -25,7 +24,7 @@ function formatDate(iso?: string | null) {
   });
 }
 
-export default function EventTable({ events, onEdit, onDelete, onViewRsvps, onViewReminders }: Props) {
+export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Props) {
   if (events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -164,30 +163,22 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps, onVi
                   </span>
                 </td>
 
-                {/* Registrations / Reminders */}
+                {/* Registrations / Meeting Link */}
                 <td className="px-4 py-3.5">
                   {usesReminder ? (
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onViewReminders(event)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-bold hover:bg-primary hover:text-primary-foreground transition-all cursor-pointer"
+                    meetingLink ? (
+                      <a
+                        href={meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold hover:bg-emerald-500 hover:text-white transition-all"
                       >
-                        <Bell className="w-3.5 h-3.5" />
-                        <span>Reminders</span>
-                      </button>
-                      {meetingLink && (
-                        <a
-                          href={meetingLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Open meeting link"
-                          className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white flex items-center justify-center transition-all"
-                        >
-                          <Video className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
+                        <Video className="w-3.5 h-3.5" />
+                        <span>Meeting Link</span>
+                      </a>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Google Calendar</span>
+                    )
                   ) : (
                     <button
                       type="button"

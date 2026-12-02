@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import {
   Calendar, MapPin, Clock, ArrowRight,
   CalendarX2, ChevronRight, ChevronDown, ChevronUp, Check, Star, Sparkles, Users,
-  Video, Bell, ExternalLink, Download, X, CheckCircle2
+  Video, Bell, ExternalLink
 } from 'lucide-react';
 import { eventsService } from '@/api/events.service';
 import {
@@ -15,7 +15,7 @@ import {
   eventUsesReminder,
   isEventUpcoming,
 } from '@/constants/ministryCategories';
-import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/eventReminders';
+import { buildGoogleCalendarUrl } from '@/lib/eventReminders';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -155,13 +155,14 @@ function OwnershipBadge({ isJet }) {
 
 // ── Event Card Component ──────────────────────────────────────────────────────
 
-function EventCard({ event, index, onOpenReminder }) {
+function EventCard({ event, index }) {
   const isPast = !isEventUpcoming(event);
   const cfg = isPast ? TYPE.PAST : TYPE.UPCOMING;
   const cover = getEventCover(event, index);
   const recurring = getRecurringSchedule(event);
   const meetingLink = getEventMeetingLink(event);
   const usesReminder = eventUsesReminder(event);
+  const googleCalUrl = usesReminder ? buildGoogleCalendarUrl(event) : null;
   const { day, month, year } = parseDateParts(event.date);
   const isJet = checkIsJetEvent(event);
   const dateRangeText = formatDateRange(event);
@@ -262,14 +263,16 @@ function EventCard({ event, index, onOpenReminder }) {
                       <span>Join</span>
                     </a>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onOpenReminder(event)}
+                  <a
+                    href={googleCalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Add recurring reminder to Google Calendar"
                     className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl bg-primary/10 border border-primary/30 text-primary font-bold text-xs hover:bg-primary/20 transition-all cursor-pointer active:scale-95"
                   >
                     <Bell className="w-3.5 h-3.5 shrink-0" />
                     <span>Remind Me</span>
-                  </button>
+                  </a>
                 </div>
               ) : (
                 <Link
@@ -290,12 +293,13 @@ function EventCard({ event, index, onOpenReminder }) {
 
 // ── Hero Banner Event ─────────────────────────────────────────────────────────
 
-function FeaturedHeroEvent({ event, onOpenReminder }) {
+function FeaturedHeroEvent({ event }) {
   const cover = getEventCover(event, 0);
   const isJet = checkIsJetEvent(event);
   const isPast = !isEventUpcoming(event);
   const meetingLink = getEventMeetingLink(event);
   const usesReminder = eventUsesReminder(event);
+  const googleCalUrl = usesReminder ? buildGoogleCalendarUrl(event) : null;
   const dateRangeText = formatDateRange(event);
 
   return (
@@ -364,14 +368,15 @@ function FeaturedHeroEvent({ event, onOpenReminder }) {
                   <ExternalLink className="w-3.5 h-3.5 opacity-80" />
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => onOpenReminder(event)}
+              <a
+                href={googleCalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/25 backdrop-blur-md transition-all cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
-                <span>Set Reminder</span>
-              </button>
+                <span>Add to Google Calendar</span>
+              </a>
             </div>
           ) : (
             <div>
@@ -390,183 +395,6 @@ function FeaturedHeroEvent({ event, onOpenReminder }) {
   );
 }
 
-// ── Reminder Modal ────────────────────────────────────────────────────────────
-
-function EventReminderModal({ event, onClose }) {
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errMsg, setErrMsg] = useState('');
-
-  useEffect(() => {
-    if (!event) return;
-    setFullName('');
-    setEmail('');
-    setSaved(false);
-    setErrMsg('');
-  }, [event]);
-
-  if (!event) return null;
-
-  const meetingLink = getEventMeetingLink(event);
-  const scheduleText = formatDateRange(event);
-  const googleCalUrl = buildGoogleCalendarUrl(event);
-
-  const handleEmailReminder = async (e) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubmitting(true);
-    setErrMsg('');
-    try {
-      await eventsService.subscribeReminder(event.id, {
-        fullName: fullName.trim() || undefined,
-        email: email.trim(),
-      });
-      setSaved(true);
-    } catch (err) {
-      setErrMsg(err instanceof Error ? err.message : 'Could not save reminder.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-md rounded-3xl bg-card border border-border shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-border">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-primary/15 border border-primary/30 flex items-center justify-center shrink-0">
-              <Bell className="w-5 h-5 text-primary" />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-foreground font-bold text-base leading-snug truncate">
-                {event.title}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {scheduleText}{event.time ? ` · ${event.time}` : ''}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close reminder dialog"
-            className="w-8 h-8 rounded-xl bg-input hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-6 space-y-5">
-          {/* Meeting Link */}
-          {meetingLink && (
-            <div className="rounded-2xl bg-primary/10 border border-primary/25 p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
-                  Recurring Meeting Link
-                </p>
-                <p className="text-xs text-foreground/80 truncate mt-0.5">{meetingLink}</p>
-              </div>
-              <a
-                href={meetingLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors"
-              >
-                <Video className="w-3.5 h-3.5" />
-                <span>Join</span>
-              </a>
-            </div>
-          )}
-
-          {/* Instant Automatic Calendar Alerts */}
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Automatic Phone &amp; Calendar Alerts
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <a
-                href={googleCalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm"
-              >
-                <Calendar className="w-4 h-4 shrink-0" />
-                <span>Google Calendar</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(event)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-input border border-border text-foreground text-xs font-bold hover:bg-muted/70 transition-colors cursor-pointer"
-              >
-                <Download className="w-4 h-4 shrink-0" />
-                <span>Apple / Outlook (.ics)</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              Adds a recurring reminder with the meeting link directly to your calendar.
-            </p>
-          </div>
-
-          {/* Email Reminder Signup */}
-          <div className="pt-4 border-t border-border space-y-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              Or Get Email Reminders
-            </p>
-            {saved ? (
-              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3.5 flex items-center gap-2.5 text-emerald-400 text-xs font-medium">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>You’re subscribed for {event.title} reminders!</span>
-              </div>
-            ) : (
-              <form onSubmit={handleEmailReminder} className="space-y-2.5">
-                {errMsg && (
-                  <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-                    {errMsg}
-                  </p>
-                )}
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your name (optional)"
-                  className="w-full bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/60"
-                />
-                <div className="flex gap-2">
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email address"
-                    className="flex-1 min-w-0 bg-input border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground/50 outline-none focus:border-primary/60"
-                  />
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="shrink-0 min-h-[42px] px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-50 transition-colors cursor-pointer"
-                  >
-                    {submitting ? 'Saving…' : 'Notify Me'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  );
-}
-
 // ── Main Page ─────────────────────────────────────────────────────────────────
 
 export default function Events() {
@@ -577,7 +405,6 @@ export default function Events() {
   const [selectedSub, setSelectedSub] = useState(null);
   const [timeFilter, setTimeFilter] = useState('ALL');
   const [openMenu, setOpenMenu] = useState(null);
-  const [reminderEvent, setReminderEvent] = useState(null);
 
   const menusRef = useRef(null);
   const triggerRefs = useRef({});
@@ -868,7 +695,7 @@ export default function Events() {
         ) : (
           <div>
             {featuredHero && isViewingAllDefault && (
-              <FeaturedHeroEvent event={featuredHero} onOpenReminder={setReminderEvent} />
+              <FeaturedHeroEvent event={featuredHero} />
             )}
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filtered.map((evt, idx) => (
@@ -876,18 +703,12 @@ export default function Events() {
                   key={evt.id}
                   event={evt}
                   index={idx}
-                  onOpenReminder={setReminderEvent}
                 />
               ))}
             </div>
           </div>
         )}
       </div>
-
-      <EventReminderModal
-        event={reminderEvent}
-        onClose={() => setReminderEvent(null)}
-      />
     </div>
   );
 }

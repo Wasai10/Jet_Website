@@ -1,13 +1,13 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Bell, Calendar, CheckCircle2, Clock, Download, ExternalLink, MapPin, Users, Video } from "lucide-react";
+import { Bell, Calendar, CheckCircle2, Clock, ExternalLink, MapPin, Users, Video } from "lucide-react";
 import { eventsService, type Event } from "@/api/events.service";
 import {
   eventUsesReminder,
   getEventMeetingLink,
   getRecurringSchedule,
 } from "@/constants/ministryCategories";
-import { buildGoogleCalendarUrl, downloadEventIcs } from "@/lib/eventReminders";
+import { buildGoogleCalendarUrl } from "@/lib/eventReminders";
 
 const fmtDate = (date: string) =>
   new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
@@ -150,74 +150,41 @@ export default function EventRsvp() {
         </aside>
 
         {usesReminder ? (
-          <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-xl space-y-6">
+          <div className="rounded-3xl bg-card border border-border p-6 md:p-8 shadow-xl space-y-6 self-start">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-2xl bg-primary/10">
                 <Bell className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <h2 className="font-bold text-xl text-foreground">Set a Reminder</h2>
+                <h2 className="font-bold text-xl text-foreground">Set a Google Calendar Reminder</h2>
                 <p className="text-sm text-muted-foreground">
-                  Get automatic alerts with the recurring meeting link.
+                  Add this recurring event directly to your Google Calendar with the meeting link included.
                 </p>
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              {meetingLink && (
+                <a
+                  href={meetingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors"
+                >
+                  <Video className="w-4 h-4" />
+                  <span>Join Meeting</span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                </a>
+              )}
               <a
                 href={buildGoogleCalendarUrl(event)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors"
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary/10 border border-primary/30 text-primary font-bold text-sm hover:bg-primary/20 transition-colors"
               >
                 <Calendar className="w-4 h-4" />
                 <span>Add to Google Calendar</span>
               </a>
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(event)}
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-input border border-border text-foreground font-bold text-sm hover:bg-muted/70 transition-colors cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Reminder (.ics)</span>
-              </button>
-            </div>
-
-            <div className="pt-4 border-t border-border">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">
-                Email Reminder List
-              </p>
-              {error && (
-                <div className="mb-4 rounded-xl bg-red-500/10 border border-red-500/25 px-4 py-3 text-sm text-red-500">
-                  {error}
-                </div>
-              )}
-              <form onSubmit={submit} className="space-y-4">
-                <label className="block text-sm font-medium text-foreground">
-                  Full name <span className="text-muted-foreground">(optional)</span>
-                  <input
-                    value={form.fullName}
-                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl bg-input border border-border px-4 py-3 outline-none focus:border-primary"
-                  />
-                </label>
-                <label className="block text-sm font-medium text-foreground">
-                  Email address
-                  <input
-                    required
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="mt-1.5 w-full rounded-xl bg-input border border-border px-4 py-3 outline-none focus:border-primary"
-                  />
-                </label>
-                <button
-                  disabled={submitting}
-                  className="w-full rounded-xl bg-primary py-3.5 font-bold text-primary-foreground disabled:opacity-50 cursor-pointer"
-                >
-                  {submitting ? "Saving Reminder…" : "Subscribe for Reminders"}
-                </button>
-              </form>
             </div>
           </div>
         ) : (

@@ -25,7 +25,6 @@ import jetSwal from "@/lib/swal";
 import EventTable from "./components/EventTable";
 import EventModal from "./components/EventModal";
 import EventRsvpModal from "./components/EventRsvpModal";
-import EventRemindersModal from "./components/EventRemindersModal";
 
 type ModalTarget = Event | "new" | null;
 type TimeFilter = "ALL" | "UPCOMING" | "PAST";
@@ -47,7 +46,6 @@ export default function AdminEvents() {
   const [openMenu, setOpenMenu] = useState<MainCategory | null>(null);
   const [modalTarget, setModalTarget] = useState<ModalTarget>(null);
   const [rsvpEvent, setRsvpEvent] = useState<Event | null>(null);
-  const [reminderEvent, setReminderEvent] = useState<Event | null>(null);
 
   const menusRef = useRef<HTMLDivElement>(null);
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -467,7 +465,6 @@ export default function AdminEvents() {
             onEdit={(e) => setModalTarget(e)}
             onDelete={handleDelete}
             onViewRsvps={setRsvpEvent}
-            onViewReminders={setReminderEvent}
           />
         )}
 
@@ -490,7 +487,6 @@ export default function AdminEvents() {
         onSave={handleSave}
       />
       <EventRsvpModal event={rsvpEvent} onClose={() => setRsvpEvent(null)} />
-      <EventRemindersModal event={reminderEvent} onClose={() => setReminderEvent(null)} />
     </div>
   );
 }
