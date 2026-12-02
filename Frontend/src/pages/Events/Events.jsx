@@ -6,7 +6,7 @@ import {
   CalendarX2, ChevronRight, ChevronDown, ChevronUp, Check, Star, Sparkles, Users
 } from 'lucide-react';
 import { eventsService } from '@/api/events.service';
-import { MINISTRY_CATEGORIES } from '@/constants/ministryCategories';
+import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -338,10 +338,10 @@ export default function Events() {
   const [selectedMain, setSelectedMain] = useState(null);
   const [selectedSub, setSelectedSub] = useState(null);
   const [timeFilter, setTimeFilter] = useState('ALL');
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null);
 
-  const dropdownRef = useRef(null);
-  const triggerRef = useRef(null);
+  const menusRef = useRef(null);
+  const triggerRefs = useRef({});
 
   const load = useCallback(async () => {
     try {
@@ -356,20 +356,21 @@ export default function Events() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Close dropdown on outside click or Escape key
+  // Close open dropdown on outside click or Escape key
   useEffect(() => {
-    if (!dropdownOpen) return;
+    if (!openMenu) return;
 
     const handlePointerDown = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
-        setDropdownOpen(false);
+      if (menusRef.current && !menusRef.current.contains(e.target)) {
+        setOpenMenu(null);
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        setDropdownOpen(false);
-        triggerRef.current?.focus();
+        const closingMenu = openMenu;
+        setOpenMenu(null);
+        triggerRefs.current[closingMenu]?.focus();
       }
     };
 
@@ -379,25 +380,29 @@ export default function Events() {
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [dropdownOpen]);
+  }, [openMenu]);
 
-  const handleSelectAllEvents = () => {
-    setSelectedMain(null);
-    setSelectedSub(null);
-    setDropdownOpen(false);
+  const handleToggleMenu = (mainLabel) => {
+    setOpenMenu((prev) => (prev === mainLabel ? null : mainLabel));
   };
 
-  const handleSelectSubcategory = (mainLabel, subLabel) => {
+  const handleClearCategory = () => {
+    setSelectedMain(null);
+    setSelectedSub(null);
+    setOpenMenu(null);
+  };
+
+  const handleSelectCategory = (mainLabel, subLabel) => {
     setSelectedMain(mainLabel);
     setSelectedSub(subLabel);
-    setDropdownOpen(false);
+    setOpenMenu(null);
   };
 
   const handleResetAll = () => {
     setSelectedMain(null);
     setSelectedSub(null);
     setTimeFilter('ALL');
-    setDropdownOpen(false);
+    setOpenMenu(null);
   };
 
   const filtered = useMemo(() => {
@@ -427,18 +432,17 @@ export default function Events() {
     return matches;
   }, [events, selectedMain, selectedSub, timeFilter]);
 
+  const activeCategoryConfig = getCategoryConfig(selectedMain);
   const isViewingAllDefault = selectedMain === null && timeFilter === 'ALL';
   const featuredHero = filtered.find((e) => e.featured) || filtered[0];
-
-  const currentSelectionLabel = selectedSub ?? 'All events';
 
   const activeTimeLabel =
     TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? 'All';
 
   const breadcrumbParts = [];
-  if (selectedMain && selectedSub) {
+  if (selectedMain && activeCategoryConfig) {
     breadcrumbParts.push(selectedMain);
-    breadcrumbParts.push(selectedSub);
+    breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
   } else {
     breadcrumbParts.push('All events');
   }
@@ -468,100 +472,126 @@ export default function Events() {
         </motion.div>
       </div>
 
-      {/* Category Dropdown & Time Switch */}
+      {/* Two-Button Category Dropdowns & Time Switch */}
       <div className="sticky top-[56px] z-20 bg-background/90 backdrop-blur-md border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
 
           {/* Controls Row */}
           <div className="flex flex-col md:flex-row md:items-center gap-3">
-            {/* Single Category Dropdown */}
-            <div className="relative w-full md:w-[340px]" ref={dropdownRef}>
-              <button
-                ref={triggerRef}
-                type="button"
-                onClick={() => setDropdownOpen((open) => !open)}
-                aria-expanded={dropdownOpen}
-                aria-haspopup="listbox"
-                className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-card border text-sm text-foreground flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                  dropdownOpen
-                    ? 'border-primary ring-2 ring-primary/20'
-                    : 'border-border hover:border-primary/50'
-                }`}
-              >
-                <span className="truncate text-left">
-                  <span className="text-muted-foreground font-normal">Category: </span>
-                  <span className="font-bold text-foreground">{currentSelectionLabel}</span>
-                </span>
-                {dropdownOpen ? (
-                  <ChevronUp className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
-                )}
-              </button>
+            {/* Two Separate Category Buttons (side by side on mobile & desktop) */}
+            <div
+              ref={menusRef}
+              className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
+            >
+              {MINISTRY_CATEGORIES.map((cat, idx) => {
+                const isOpen = openMenu === cat.label;
+                const ownsSelection = selectedMain === cat.label;
+                const buttonLabel =
+                  ownsSelection && selectedSub
+                    ? `${cat.label} · ${selectedSub}`
+                    : cat.label;
 
-              {dropdownOpen && (
-                <div
-                  role="listbox"
-                  aria-label="Event categories"
-                  className="absolute left-0 right-0 top-full mt-2 z-50 max-h-[60vh] overflow-y-auto rounded-xl bg-card border border-border shadow-2xl py-1.5 animate-in fade-in duration-150"
-                >
-                  {/* All events row */}
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selectedMain === null && selectedSub === null}
-                    onClick={handleSelectAllEvents}
-                    className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                      selectedMain === null && selectedSub === null
-                        ? 'bg-primary text-primary-foreground font-semibold'
-                        : 'text-foreground hover:bg-muted/60'
-                    }`}
-                  >
-                    <span>All events</span>
-                    {selectedMain === null && selectedSub === null && (
-                      <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    )}
-                  </button>
+                return (
+                  <div key={cat.id} className="relative min-w-0">
+                    <button
+                      ref={(el) => {
+                        triggerRefs.current[cat.label] = el;
+                      }}
+                      type="button"
+                      onClick={() => handleToggleMenu(cat.label)}
+                      aria-expanded={isOpen}
+                      aria-haspopup="listbox"
+                      className={`w-full md:w-auto min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide flex items-center justify-between md:justify-center gap-2 border transition-colors cursor-pointer ${
+                        ownsSelection
+                          ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
+                          : isOpen
+                            ? 'bg-card text-foreground border-primary ring-2 ring-primary/20'
+                            : 'bg-card border-border text-foreground hover:bg-muted/60'
+                      }`}
+                    >
+                      <span className="truncate">{buttonLabel}</span>
+                      {isOpen ? (
+                        <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
 
-                  {/* Grouped categories */}
-                  {MINISTRY_CATEGORIES.map((cat) => (
-                    <div key={cat.id} className="mt-1 pt-1 border-t border-border/60">
+                    {isOpen && (
                       <div
-                        role="presentation"
-                        className="px-4 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none"
+                        role="listbox"
+                        aria-label={`${cat.label} subcategories`}
+                        className={`absolute top-full mt-2 z-50 min-w-full w-[min(272px,calc(100vw-2rem))] md:w-[272px] max-h-[60vh] overflow-y-auto rounded-xl bg-card border border-border shadow-2xl py-1.5 animate-in fade-in duration-150 ${
+                          idx === 0 ? 'left-0' : 'right-0 md:left-0 md:right-auto'
+                        }`}
                       >
-                        {cat.label}
-                      </div>
+                        {/* All-of-category row */}
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={ownsSelection && selectedSub === null}
+                          onClick={() => handleSelectCategory(cat.label, null)}
+                          className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            ownsSelection && selectedSub === null
+                              ? 'bg-primary text-primary-foreground font-semibold'
+                              : 'text-foreground hover:bg-muted/60'
+                          }`}
+                        >
+                          <span>{cat.allLabel}</span>
+                          {ownsSelection && selectedSub === null && (
+                            <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
 
-                      {cat.subcategories.map((sub) => {
-                        const isSelected = selectedMain === cat.label && selectedSub === sub;
-                        return (
-                          <button
-                            key={sub}
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            onClick={() => handleSelectSubcategory(cat.label, sub)}
-                            className={`w-full min-h-[44px] pl-7 pr-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                              isSelected
-                                ? 'bg-primary text-primary-foreground font-semibold'
-                                : 'text-foreground hover:bg-muted/60'
-                            }`}
-                          >
-                            <span className="truncate">{sub}</span>
-                            {isSelected && (
-                              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              )}
+                        {/* Thin divider under first row */}
+                        <div className="my-1 border-b border-border/60" role="separator" />
+
+                        {/* Subcategory rows */}
+                        {cat.subcategories.map((sub) => {
+                          const isSelected = ownsSelection && selectedSub === sub;
+                          return (
+                            <button
+                              key={sub}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              onClick={() => handleSelectCategory(cat.label, sub)}
+                              className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-primary text-primary-foreground font-semibold'
+                                  : 'text-foreground hover:bg-muted/60'
+                              }`}
+                            >
+                              <span className="truncate">{sub}</span>
+                              {isSelected && (
+                                <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            {/* Time Switch: Full width row on mobile, right end of same row on desktop */}
+            {/* View all events link: own row below buttons on mobile, right after buttons on desktop */}
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={handleClearCategory}
+                className={`text-xs sm:text-sm font-semibold px-1.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  selectedMain === null
+                    ? 'text-primary underline underline-offset-4'
+                    : 'text-muted-foreground hover:text-primary hover:underline underline-offset-4'
+                }`}
+              >
+                View all events
+              </button>
+            </div>
+
+            {/* Time Switch: Full width row below View all events on mobile, right end of same row on desktop */}
             <div
               role="group"
               aria-label="Filter events by time"
