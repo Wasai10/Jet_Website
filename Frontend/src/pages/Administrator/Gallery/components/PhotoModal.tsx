@@ -75,11 +75,19 @@ export default function PhotoModal({
     setTitle(photo?.title ?? "");
     setAlt(photo?.alt ?? "");
 
-    const initialCategory = photo?.category ?? defaultCategory ?? MAIN_CATEGORIES[0] ?? "";
+    const rawCategory = photo?.category ?? defaultCategory ?? MAIN_CATEGORIES[0] ?? "";
+    const matchedConfig = GALLERY_STRUCTURE.find((c) => c.name === rawCategory);
+    const initialCategory = matchedConfig ? matchedConfig.name : (MAIN_CATEGORIES[0] ?? "");
     setCategory(initialCategory);
 
     const activeConfig = GALLERY_STRUCTURE.find((c) => c.name === initialCategory);
-    const initialSubcategory = photo?.subcategory ?? defaultSubcategory ?? activeConfig?.subcategories[0] ?? "";
+    const rawSubcategory = photo?.subcategory ?? defaultSubcategory ?? "";
+    const initialSubcategory =
+      activeConfig && activeConfig.subcategories.includes(rawSubcategory)
+        ? rawSubcategory
+        : rawCategory === "House Fellowships"
+          ? "House Fellowships"
+          : (activeConfig?.subcategories[0] ?? "");
     setSubcategory(initialSubcategory);
 
     setFeatured(photo?.featured ?? false);

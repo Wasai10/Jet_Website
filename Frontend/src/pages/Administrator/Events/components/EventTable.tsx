@@ -1,12 +1,7 @@
 import { motion } from "framer-motion";
 import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users } from "lucide-react";
 import type { Event } from "@/api/events.service";
-
-const TYPE_STYLES: Record<string, { label: string; cls: string }> = {
-  UPCOMING: { label: "Upcoming", cls: "bg-primary/15 text-primary border-primary/30" },
-  PAST: { label: "Past", cls: "bg-green-500/15 text-green-400 border-green-500/25" },
-  HOME_FELLOWSHIP: { label: "Fellowship", cls: "bg-purple-500/15 text-purple-400 border-purple-500/25" },
-};
+import { isEventUpcoming } from "@/constants/ministryCategories";
 
 interface Props {
   events: Event[];
@@ -42,7 +37,7 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border">
-            {["Event & Class", "Location", "Date Range & Time", "Tag", "Type", "Registrations", "Actions"].map((h) => (
+            {["Event & Category", "Location", "Date Range & Time", "Tag", "Status", "Registrations", "Actions"].map((h) => (
               <th
                 key={h}
                 className="text-left text-[11px] font-semibold text-muted-foreground uppercase tracking-widest px-4 py-3 whitespace-nowrap"
@@ -54,7 +49,7 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
         </thead>
         <tbody>
           {events.map((event, i) => {
-            const typeStyle = TYPE_STYLES[event.type] ?? TYPE_STYLES.UPCOMING;
+            const upcoming = isEventUpcoming(event);
             return (
               <motion.tr
                 key={event.id}
@@ -63,14 +58,14 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                 transition={{ delay: i * 0.04 }}
                 className="border-b border-border/50 hover:bg-muted/30 transition-colors group"
               >
-                {/* Title & Classification */}
-                <td className="px-4 py-3.5 max-w-[240px]">
+                {/* Title & Category */}
+                <td className="px-4 py-3.5 max-w-[260px]">
                   <div className="flex items-start gap-2.5">
                     <div
                       className="w-1.5 h-10 rounded-full shrink-0 opacity-80 mt-0.5"
                       style={{ backgroundColor: event.color ?? "#0096FF" }}
                     />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-foreground font-bold leading-snug truncate">{event.title}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1">
                         {event.mainCategory ? (
@@ -138,12 +133,16 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                   )}
                 </td>
 
-                {/* Type */}
+                {/* Automatic Date-Based Status */}
                 <td className="px-4 py-3.5">
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg border ${typeStyle.cls}`}
+                    className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg border ${
+                      upcoming
+                        ? "bg-primary/15 text-primary border-primary/30"
+                        : "bg-slate-500/15 text-slate-400 border-slate-500/25"
+                    }`}
                   >
-                    {typeStyle.label}
+                    {upcoming ? "Upcoming" : "Past"}
                   </span>
                 </td>
 

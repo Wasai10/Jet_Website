@@ -1,4 +1,5 @@
 import { request, tokenStore, authService } from "./auth.service";
+import { MINISTRY_CATEGORIES } from "@/constants/ministryCategories";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -61,46 +62,25 @@ async function optimizeGalleryImage(file: File): Promise<File> {
 export interface GalleryCategoryConfig {
   id: string;
   name: string;
-  subcategories: string[];
+  allLabel: string;
+  subcategories: readonly string[];
 }
 
-export const GALLERY_STRUCTURE: GalleryCategoryConfig[] = [
-  {
-    id: "outreach",
-    name: "Outreach Ministry",
-    subcategories: ["Outreach and Missions"],
-  },
-  {
-    id: "womens",
-    name: "Women's Ministry",
-    subcategories: ["JET Ladies", "International Women's Day"],
-  },
-  {
-    id: "fellowships",
-    name: "House Fellowships",
-    subcategories: ["House Fellowships"],
-  },
-];
+export const GALLERY_STRUCTURE: GalleryCategoryConfig[] = MINISTRY_CATEGORIES.map((cat) => ({
+  id: cat.id,
+  name: cat.label,
+  allLabel: cat.allLabel,
+  subcategories: cat.subcategories,
+}));
 
-export const MAIN_CATEGORIES = [
-  "Outreach Ministry",
-  "Women's Ministry",
-  "House Fellowships",
-];
+export const MAIN_CATEGORIES: string[] = MINISTRY_CATEGORIES.map((cat) => cat.label);
 
-export const ALL_SUBCATEGORIES = [
-  "Outreach and Missions",
-  "JET Ladies",
-  "International Women's Day",
-  "House Fellowships",
-];
+export const ALL_SUBCATEGORIES: string[] = MINISTRY_CATEGORIES.flatMap((cat) => [
+  ...cat.subcategories,
+]);
 
 // Backwards-compatible category list for dropdowns
-export const PHOTO_CATEGORIES = [
-  "Outreach Ministry",
-  "Women's Ministry",
-  "House Fellowships",
-];
+export const PHOTO_CATEGORIES: string[] = MAIN_CATEGORIES;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 

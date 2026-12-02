@@ -1,10 +1,15 @@
 const prisma = require("../configs/db");
 
 /**
- * Find all events.
+ * Find all events (with optional category/subcategory filtering).
  */
-const findAll = async () => {
+const findAll = async (filters = {}) => {
+  const where = {};
+  if (filters.mainCategory) where.mainCategory = filters.mainCategory;
+  if (filters.subcategory) where.subcategory = filters.subcategory;
+
   return await prisma.event.findMany({
+    where: Object.keys(where).length ? where : undefined,
     orderBy: {
       date: "asc",
     },
@@ -49,13 +54,36 @@ const create = async (eventData) => {
  * Update an existing event.
  */
 const update = async (id, eventData) => {
-  const updateData = { ...eventData };
-  if (updateData.date) {
-    updateData.date = new Date(updateData.date);
+  const updateData = {};
+  const allowedFields = [
+    "title",
+    "description",
+    "location",
+    "time",
+    "tag",
+    "color",
+    "featured",
+    "coverImage",
+    "images",
+    "type",
+    "ownership",
+    "mainCategory",
+    "subcategory",
+  ];
+
+  for (const field of allowedFields) {
+    if (eventData[field] !== undefined) {
+      updateData[field] = eventData[field];
+    }
   }
-  if (updateData.endDate !== undefined) {
-    updateData.endDate = updateData.endDate ? new Date(updateData.endDate) : null;
+
+  if (eventData.date !== undefined) {
+    updateData.date = new Date(eventData.date);
   }
+  if (eventData.endDate !== undefined) {
+    updateData.endDate = eventData.endDate ? new Date(eventData.endDate) : null;
+  }
+
   return await prisma.event.update({
     where: { id },
     data: updateData,

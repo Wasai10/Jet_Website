@@ -182,6 +182,11 @@ export const eventsService = {
     }
   },
 
+  async getAllAdmin(): Promise<Event[]> {
+    const data = await request<{ events: Event[] }>("GET", "/events");
+    return data?.events ?? [];
+  },
+
   async getById(id: string): Promise<Event> {
     const data = await request<{ event: Event }>("GET", `/events/${id}`);
     return data.event;

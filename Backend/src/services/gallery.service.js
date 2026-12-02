@@ -1,5 +1,6 @@
 const photoRepository = require("../repository/gallery.repository");
 const { cloudinary } = require("../middlewares/gallery.middleware");
+const { VALID_MAIN_CATEGORIES } = require("../constants/ministryCategories");
 
 const getAllPhotos = async (category, subcategory) => {
   return await photoRepository.findAll(category || null, subcategory || null);
@@ -17,7 +18,7 @@ const createPhoto = async (cloudinaryResult, metadata) => {
     publicId: cloudinaryResult.public_id,
     title: metadata.title.trim(),
     alt: metadata.alt.trim(),
-    category: metadata.category ?? "Outreach Ministry",
+    category: metadata.category ?? VALID_MAIN_CATEGORIES[0],
     subcategory: metadata.subcategory ? metadata.subcategory.trim() : null,
     featured: metadata.featured === "true" || metadata.featured === true,
   });

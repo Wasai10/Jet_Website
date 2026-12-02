@@ -1,11 +1,12 @@
 const eventService = require("../services/events.services");
 
 /**
- * Get all events.
+ * Get all events (supports optional ?mainCategory=&subcategory=&time=ALL|UPCOMING|PAST).
  */
 const getAllEvents = async (req, res) => {
   try {
-    const events = await eventService.getAllEvents();
+    const { mainCategory, subcategory, time } = req.query;
+    const events = await eventService.getAllEvents({ mainCategory, subcategory, time });
     return res.status(200).json({ events });
   } catch (error) {
     return res.status(500).json({ error: error.message });

@@ -36,3 +36,14 @@ export function getCategoryConfig(mainCategory?: string | null): MainCategoryCon
 export function getSubcategoriesForMain(mainCategory?: string | null): readonly string[] {
   return getCategoryConfig(mainCategory)?.subcategories ?? [];
 }
+
+export function isEventUpcoming(event: { date?: string | null; endDate?: string | null }): boolean {
+  const raw = event.endDate || event.date;
+  if (!raw) return false;
+  const end = new Date(raw);
+  if (Number.isNaN(end.getTime())) return false;
+  end.setHours(23, 59, 59, 999);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  return end >= todayStart;
+}

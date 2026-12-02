@@ -6,7 +6,7 @@ import {
   CalendarX2, ChevronRight, ChevronDown, ChevronUp, Check, Star, Sparkles, Users
 } from 'lucide-react';
 import { eventsService } from '@/api/events.service';
-import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
+import { MINISTRY_CATEGORIES, getCategoryConfig, isEventUpcoming } from '@/constants/ministryCategories';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -52,23 +52,6 @@ function parseDateParts(iso) {
     month: d.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(),
     year:  String(d.getFullYear()),
   };
-}
-
-function getEffectiveEndDate(event) {
-  const raw = event.endDate || event.date;
-  if (!raw) return null;
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return null;
-  d.setHours(23, 59, 59, 999);
-  return d;
-}
-
-function isEventUpcoming(event) {
-  const end = getEffectiveEndDate(event);
-  if (!end) return false;
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  return end >= todayStart;
 }
 
 function checkIsJetEvent(event) {
@@ -162,11 +145,11 @@ function OwnershipBadge({ isJet }) {
 // ── Event Card Component ──────────────────────────────────────────────────────
 
 function EventCard({ event, index }) {
-  const cfg = TYPE[event.type] ?? TYPE.UPCOMING;
+  const isPast = !isEventUpcoming(event);
+  const cfg = isPast ? TYPE.PAST : TYPE.UPCOMING;
   const cover = getEventCover(event, index);
   const { day, month, year } = parseDateParts(event.date);
   const isJet = checkIsJetEvent(event);
-  const isPast = event.type === 'PAST';
   const dateRangeText = formatDateRange(event);
 
   return (
@@ -259,7 +242,7 @@ function EventCard({ event, index }) {
 function FeaturedHeroEvent({ event }) {
   const cover = getEventCover(event, 0);
   const isJet = checkIsJetEvent(event);
-  const isPast = event.type === 'PAST';
+  const isPast = !isEventUpcoming(event);
   const dateRangeText = formatDateRange(event);
 
   return (
@@ -452,7 +435,7 @@ export default function Events() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-2xl"
+          className="max-w-2xl mx-auto text-center"
         >
           <span className="text-primary font-bold text-xs uppercase tracking-widest mb-2 block">
             Gather · Fellowship · Serve

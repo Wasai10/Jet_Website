@@ -1,13 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, RefreshCw, Upload } from "lucide-react";
+import {
+  Search,
+  RefreshCw,
+  Upload,
+  ChevronDown,
+  ChevronUp,
+  Check,
+  RotateCcw,
+} from "lucide-react";
 import {
   galleryService,
-  GALLERY_STRUCTURE,
   MAIN_CATEGORIES,
   type Photo,
   type UpdatePhotoPayload,
 } from "@/api/gallery.service";
+import {
+  MINISTRY_CATEGORIES,
+  getCategoryConfig,
+  type MainCategory,
+} from "@/constants/ministryCategories";
 import jetSwal from "@/lib/swal";
 import PhotoGrid from "./components/PhotoGrid";
 import PhotoModal, { type UploadItem } from "./components/PhotoModal";
@@ -17,14 +29,23 @@ type ModalTarget = Photo | "new" | null;
 export default function AdminGallery() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
+  const [selectedMain, setSelectedMain] = useState<MainCategory | null>(null);
+  const [selectedSub, setSelectedSub] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<MainCategory | null>(null);
   const [modalTarget, setModalTarget] = useState<ModalTarget>(null);
+
+  const menusRef = useRef<HTMLDivElement>(null);
+  const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const fetchPhotos = async () => {
     setLoading(true);
+    setError("");
     try {
       setPhotos(await galleryService.getAll());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load gallery.");
     } finally {
       setLoading(false);
     }
@@ -33,6 +54,48 @@ export default function AdminGallery() {
   useEffect(() => {
     fetchPhotos();
   }, []);
+
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (menusRef.current && !menusRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        const closing = openMenu;
+        setOpenMenu(null);
+        triggerRefs.current[closing]?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenu]);
+
+  const handleToggleMenu = (mainLabel: MainCategory) => {
+    setOpenMenu((prev) => (prev === mainLabel ? null : mainLabel));
+  };
+
+  const handleSelectCategory = (mainLabel: MainCategory, subLabel: string | null) => {
+    setSelectedMain(mainLabel);
+    setSelectedSub(subLabel);
+    setOpenMenu(null);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedMain(null);
+    setSelectedSub(null);
+    setSearch("");
+    setOpenMenu(null);
+  };
 
   const handleUpload = async (items: UploadItem[]) => {
     for (const { file, metadata } of items) {
@@ -43,9 +106,10 @@ export default function AdminGallery() {
     jetSwal.fire({
       icon: "success",
       title: items.length > 1 ? `${items.length} Photos Uploaded!` : "Photo Uploaded!",
-      text: items.length > 1
-        ? `${items.length} images have been added to the gallery.`
-        : "The image has been added to the gallery.",
+      text:
+        items.length > 1
+          ? `${items.length} images have been added to the gallery.`
+          : "The image has been added to the gallery.",
       timer: 2200,
       showConfirmButton: false,
     });
@@ -109,33 +173,47 @@ export default function AdminGallery() {
     }
   };
 
-  const filtered = photos
-    .filter((p) => {
-      if (categoryFilter === "ALL") return true;
-      if (categoryFilter.startsWith("cat:")) {
-        const cat = categoryFilter.replace("cat:", "");
-        return p.category === cat;
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return photos.filter((p) => {
+      if (selectedMain) {
+        if ((p.category || "").trim().toLowerCase() !== selectedMain.toLowerCase()) return false;
+        if (
+          selectedSub &&
+          (p.subcategory || "").trim().toLowerCase() !== selectedSub.toLowerCase()
+        ) {
+          return false;
+        }
       }
-      if (categoryFilter.startsWith("sub:")) {
-        const sub = categoryFilter.replace("sub:", "");
-        return p.subcategory === sub;
+
+      if (q) {
+        const hit =
+          p.title.toLowerCase().includes(q) ||
+          p.alt.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          (p.subcategory ? p.subcategory.toLowerCase().includes(q) : false);
+        if (!hit) return false;
       }
-      return p.category === categoryFilter || p.subcategory === categoryFilter;
-    })
-    .filter((p) => {
-      const q = search.toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.alt.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        (p.subcategory ? p.subcategory.toLowerCase().includes(q) : false)
-      );
+
+      return true;
     });
+  }, [photos, selectedMain, selectedSub, search]);
+
+  const activeCategoryConfig = getCategoryConfig(selectedMain);
+  const hasActiveFilter = selectedMain !== null || !!search.trim();
+
+  const breadcrumbParts: string[] = [];
+  if (selectedMain && activeCategoryConfig) {
+    breadcrumbParts.push(selectedMain);
+    breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
+  } else {
+    breadcrumbParts.push("All photos");
+  }
 
   const editPhoto = modalTarget === "new" || modalTarget === null ? null : modalTarget;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Toolbar */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -144,12 +222,14 @@ export default function AdminGallery() {
       >
         <div>
           <h2 className="text-xl font-bold text-foreground">Gallery</h2>
-          <p className="text-muted-foreground text-sm mt-0.5">{photos.length} photos</p>
+          <p className="text-muted-foreground text-sm mt-0.5">
+            {photos.length} {photos.length === 1 ? "photo" : "photos"}
+          </p>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
           {/* Search */}
-          <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2.5 w-48">
+          <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2.5 w-full sm:w-56">
             <Search className="w-4 h-4 text-muted-foreground/60 shrink-0" />
             <input
               type="text"
@@ -160,27 +240,9 @@ export default function AdminGallery() {
             />
           </div>
 
-          {/* Category filter */}
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground/70 outline-none cursor-pointer hover:border-border transition-colors"
-          >
-            <option value="ALL">All Categories &amp; Subcategories</option>
-            {GALLERY_STRUCTURE.map((group) => (
-              <optgroup key={group.id} label={group.name}>
-                <option value={`cat:${group.name}`}>{group.name} (All)</option>
-                {group.subcategories.map((sub) => (
-                  <option key={sub} value={`sub:${sub}`}>
-                    ↳ {sub}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-
           {/* Refresh */}
           <button
+            type="button"
             onClick={fetchPhotos}
             title="Refresh"
             className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all cursor-pointer"
@@ -190,6 +252,7 @@ export default function AdminGallery() {
 
           {/* Upload */}
           <button
+            type="button"
             onClick={() => setModalTarget("new")}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0096FF] hover:bg-[#0080ee] text-white text-sm font-semibold transition-all shadow-[0_0_16px_rgba(0,150,255,0.25)] cursor-pointer"
           >
@@ -198,6 +261,139 @@ export default function AdminGallery() {
           </button>
         </div>
       </motion.div>
+
+      {/* Two-Button Category Dropdowns (Mirrors Events & Public Gallery) */}
+      <div className="bg-card border border-border rounded-2xl p-3.5 space-y-3">
+        <div
+          ref={menusRef}
+          className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
+        >
+          {MINISTRY_CATEGORIES.map((cat, idx) => {
+            const isOpen = openMenu === cat.label;
+            const ownsSelection = selectedMain === cat.label;
+            const buttonLabel =
+              ownsSelection && selectedSub ? `${cat.label} · ${selectedSub}` : cat.label;
+
+            return (
+              <div key={cat.id} className="relative min-w-0">
+                <button
+                  ref={(el) => {
+                    triggerRefs.current[cat.label] = el;
+                  }}
+                  type="button"
+                  onClick={() => handleToggleMenu(cat.label)}
+                  aria-expanded={isOpen}
+                  aria-haspopup="listbox"
+                  className={`w-full md:w-auto min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide flex items-center justify-between md:justify-center gap-2 border transition-colors cursor-pointer ${
+                    ownsSelection
+                      ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
+                      : isOpen
+                        ? "bg-background text-foreground border-primary ring-2 ring-primary/20"
+                        : "bg-background/60 border-border text-foreground hover:bg-muted/60"
+                  }`}
+                >
+                  <span className="truncate">{buttonLabel}</span>
+                  {isOpen ? (
+                    <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                </button>
+
+                {isOpen && (
+                  <div
+                    role="listbox"
+                    aria-label={`${cat.label} subcategories`}
+                    className={`absolute top-full mt-2 z-50 min-w-full w-[min(272px,calc(100vw-2rem))] md:w-[272px] max-h-[60vh] overflow-y-auto rounded-xl bg-card border border-border shadow-2xl py-1.5 animate-in fade-in duration-150 ${
+                      idx === 0 ? "left-0" : "right-0 md:left-0 md:right-auto"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={ownsSelection && selectedSub === null}
+                      onClick={() => handleSelectCategory(cat.label, null)}
+                      className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        ownsSelection && selectedSub === null
+                          ? "bg-primary text-primary-foreground font-semibold"
+                          : "text-foreground hover:bg-muted/60"
+                      }`}
+                    >
+                      <span>{cat.allLabel}</span>
+                      {ownsSelection && selectedSub === null && (
+                        <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      )}
+                    </button>
+
+                    <div className="my-1 border-b border-border/60" role="separator" />
+
+                    {cat.subcategories.map((sub) => {
+                      const isSelected = ownsSelection && selectedSub === sub;
+                      return (
+                        <button
+                          key={sub}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectCategory(cat.label, sub)}
+                          className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-primary text-primary-foreground font-semibold"
+                              : "text-foreground hover:bg-muted/60"
+                          }`}
+                        >
+                          <span className="truncate">{sub}</span>
+                          {isSelected && (
+                            <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Active Selection Summary Line */}
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground pt-0.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <p className="truncate">
+              <span className="font-semibold text-foreground/80">Showing:</span>{" "}
+              <span>{breadcrumbParts.join(" > ")}</span>
+            </p>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+          {!loading && (
+            <span className="text-[11px] text-muted-foreground/80 shrink-0">
+              {filtered.length} {filtered.length === 1 ? "photo" : "photos"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-destructive text-sm flex items-center justify-between gap-3">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={fetchPhotos}
+            className="text-xs font-semibold underline cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Grid card */}
       <motion.div
@@ -236,16 +432,8 @@ export default function AdminGallery() {
         open={modalTarget !== null}
         photo={editPhoto}
         categories={MAIN_CATEGORIES}
-        defaultCategory={
-          categoryFilter.startsWith("cat:")
-            ? categoryFilter.replace("cat:", "")
-            : undefined
-        }
-        defaultSubcategory={
-          categoryFilter.startsWith("sub:")
-            ? categoryFilter.replace("sub:", "")
-            : undefined
-        }
+        defaultCategory={selectedMain ?? undefined}
+        defaultSubcategory={selectedSub ?? undefined}
         onClose={() => setModalTarget(null)}
         onUpload={handleUpload}
         onUpdate={handleUpdate}
