@@ -67,13 +67,13 @@ export default function About() {
                         variants={fadeUp}
                         className="relative flex flex-col items-center md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible p-6 sm:p-10 md:p-0 md:min-h-[280px]"
                     >
-                        {/* Mobile Founder Image — above Leadership text, zoomed & nudged up to remove top gap */}
+                        {/* Mobile Founder Image — above Leadership text, balanced portrait framing */}
                         <div className="mb-6 md:hidden flex justify-center">
                             <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl overflow-hidden border-2 border-white/30 shadow-lg">
                                 <img
                                     src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
                                     alt="Mr Abacy Young - Founder"
-                                    className="w-full h-full object-cover scale-[1.18] -translate-y-3.5"
+                                    className="w-full h-full object-cover object-[center_45%] scale-[1.06]"
                                 />
                             </div>
                         </div>
