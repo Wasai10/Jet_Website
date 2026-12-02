@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard, Users, CalendarDays, UsersRound, FileText, ImageIcon,
-  BookOpen, Settings, LogOut, ChevronLeft, ChevronRight, X, Layers
+  BookOpen, Settings, LogOut, ChevronLeft, ChevronRight, X, Layers, Mail
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
@@ -10,6 +10,7 @@ const NAV = [
   { to: "/admin-dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/admin-dashboard/events", label: "Events", icon: CalendarDays },
   { to: "/admin-dashboard/registrations", label: "Registrations", icon: UsersRound },
+  { to: "/admin-dashboard/newsletter", label: "Newsletter", icon: Mail },
   { to: "/admin-dashboard/documents", label: "Documents", icon: FileText },
   { to: "/admin-dashboard/users", label: "Users", icon: Users },
   { to: "/admin-dashboard/gallery", label: "Gallery", icon: ImageIcon },

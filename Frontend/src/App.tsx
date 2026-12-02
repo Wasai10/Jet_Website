@@ -25,6 +25,7 @@ import AdminDocuments from "@/pages/Administrator/Documents/AdminDocuments";
 import AdminGallery from "@/pages/Administrator/Gallery/AdminGallery";
 import AdminBlog from "@/pages/Administrator/Blogs/AdminBlog";
 import DepartmentalLeadership from "@/pages/Administrator/DepartmentalLeadership/DepartmentslLeadership";
+import AdminNewsletter from "@/pages/Administrator/Newsletter/AdminNewsletter";
 
 export default function App() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="gallery" element={<AdminGallery />} />
             <Route path="blog" element={<AdminBlog />} />
             <Route path="departmental-leadership" element={<DepartmentalLeadership />} />
+            <Route path="newsletter" element={<AdminNewsletter />} />
           </Route>
         </Routes>
       </Router>

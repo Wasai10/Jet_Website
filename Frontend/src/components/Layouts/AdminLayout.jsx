@@ -11,6 +11,7 @@ const TITLES = {
   "/admin-dashboard/gallery": "Gallery",
   "/admin-dashboard/blog": "Blog",
   "/admin-dashboard/departmental-leadership": "Departmental Leadership",
+  "/admin-dashboard/newsletter": "Newsletter Subscribers",
   "/admin-dashboard/settings": "Settings",
 };
 

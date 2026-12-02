@@ -8,6 +8,7 @@ const blogRoutes = require("./src/routes/blog.routes");
 const leadershipRoutes = require("./src/routes/leadership.routes");
 const departmentRoutes = require("./src/routes/department.routes");
 const documentsRoutes = require("./src/routes/documents.routes");
+const newsletterRoutes = require("./src/routes/newsletter.routes");
 
 const app = express();
 const PORT = config.server.port;
@@ -26,6 +27,7 @@ app.use("/api/blog", blogRoutes);
 app.use("/api/leadership", leadershipRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/documents", documentsRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 
 app.use((err, req, res, next) => {
   console.error("Unhandled Error:", err);
