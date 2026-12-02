@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Download, Copy, Check, FileText, Search, Maximize2, X, Sparkles
+  Download, Copy, Check, FileText, Search, Sparkles
 } from 'lucide-react';
 import { documentsService } from '@/api/documents.service';
 import jetSwal from '@/lib/swal';
@@ -13,7 +13,6 @@ export default function Giving() {
   const [selectedCat, setSelectedCat] = useState('ALL');
   const [copiedPaybill, setCopiedPaybill] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
-  const [showPosterModal, setShowPosterModal] = useState(false);
 
   useEffect(() => {
     documentsService.getAll()
@@ -80,81 +79,52 @@ export default function Giving() {
 
         {/* ── Section 2: Giving Details ── */}
         <section className="space-y-6 sm:space-y-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground">Giving Details</h2>
-              <p className="text-xs sm:text-sm text-muted-foreground">Official JET Ministries Lipa na M-Pesa payment details</p>
-            </div>
-            <button
-              onClick={() => setShowPosterModal(true)}
-              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl bg-card border border-border text-xs font-bold hover:bg-muted transition-colors cursor-pointer"
-            >
-              <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary" />
-              <span>Expand Poster</span>
-            </button>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground">Giving Details</h2>
+            <p className="text-xs sm:text-sm text-muted-foreground">Official JET Ministries Lipa na M-Pesa payment details</p>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-center">
-            {/* Giving Quick Copy Cards - order-1 on mobile, order-2 on lg */}
-            <div className="order-1 lg:order-2 lg:col-span-5 space-y-4">
-              <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-card border border-border shadow-xl space-y-4">
-                <h3 className="font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-amber-400" /> Quick Copy Details
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Tap the copy button to instantly copy the Business No or Account Number for your Lipa na M-Pesa payment.
-                </p>
+          <div className="p-5 sm:p-6 rounded-2xl sm:rounded-3xl bg-card border border-border shadow-xl space-y-4">
+            <h3 className="font-bold text-base sm:text-lg text-foreground flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-amber-400" /> Quick Copy Details
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Tap the copy button to instantly copy the Business No or Account Number for your Lipa na M-Pesa payment.
+            </p>
 
-                {/* Copy Business No / Paybill */}
-                <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-muted/50 border border-border gap-2">
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">JET Business No</p>
-                    <p className="text-lg sm:text-2xl font-black text-foreground tracking-wide">303030</p>
-                    <p className="text-[11px] text-muted-foreground">Lipa na M-Pesa Paybill</p>
-                  </div>
-                  <button
-                    onClick={() => handleCopy('303030', 'paybill')}
-                    className="min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all cursor-pointer shadow-md active:scale-95"
-                  >
-                    {copiedPaybill ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    <span>{copiedPaybill ? 'Copied!' : 'Copy Business No'}</span>
-                  </button>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {/* Copy Business No / Paybill */}
+              <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-muted/50 border border-border gap-2">
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">JET Business No</p>
+                  <p className="text-lg sm:text-2xl font-black text-foreground tracking-wide">303030</p>
+                  <p className="text-[11px] text-muted-foreground">Lipa na M-Pesa Paybill</p>
                 </div>
+                <button
+                  onClick={() => handleCopy('303030', 'paybill')}
+                  className="min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all cursor-pointer shadow-md active:scale-95"
+                >
+                  {copiedPaybill ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedPaybill ? 'Copied!' : 'Copy Business No'}</span>
+                </button>
+              </div>
 
-                {/* Copy Account Number */}
-                <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-muted/50 border border-border gap-2">
-                  <div>
-                    <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">JET Account Number</p>
-                    <p className="text-base sm:text-xl font-bold text-foreground tracking-wide">2054159938</p>
-                    <p className="text-[11px] text-muted-foreground">Name: JET MINISTRIES</p>
-                  </div>
-                  <button
-                    onClick={() => handleCopy('2054159938', 'account')}
-                    className="min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-card border border-border text-foreground font-bold text-xs hover:bg-muted transition-all cursor-pointer shadow-md active:scale-95"
-                  >
-                    {copiedAccount ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                    <span>{copiedAccount ? 'Copied!' : 'Copy Account'}</span>
-                  </button>
+              {/* Copy Account Number */}
+              <div className="flex items-center justify-between p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-muted/50 border border-border gap-2">
+                <div>
+                  <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">JET Account Number</p>
+                  <p className="text-base sm:text-xl font-bold text-foreground tracking-wide">2054159938</p>
+                  <p className="text-[11px] text-muted-foreground">Name: JET MINISTRIES</p>
                 </div>
+                <button
+                  onClick={() => handleCopy('2054159938', 'account')}
+                  className="min-h-[44px] shrink-0 flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-card border border-border text-foreground font-bold text-xs hover:bg-muted transition-all cursor-pointer shadow-md active:scale-95"
+                >
+                  {copiedAccount ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedAccount ? 'Copied!' : 'Copy Account'}</span>
+                </button>
               </div>
             </div>
-
-            {/* Giving Image Poster Container - order-2 on mobile, order-1 on lg */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="order-2 lg:order-1 lg:col-span-7 relative group rounded-2xl sm:rounded-3xl overflow-hidden border border-border shadow-2xl bg-slate-900 cursor-pointer"
-              onClick={() => setShowPosterModal(true)}
-            >
-              <img
-                src="/giving-details.jpg"
-                alt="JET Ministries Lipa na M-Pesa Payment Details — Business No 303030, Account Number 2054159938, Name JET MINISTRIES"
-                className="w-full h-auto block object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-              />
-              <div className="bg-black/75 backdrop-blur-sm py-2.5 px-4 text-center text-xs text-white/80 border-t border-white/10">
-                Tap poster to view full size
-              </div>
-            </motion.div>
           </div>
         </section>
 
@@ -257,34 +227,6 @@ export default function Giving() {
           )}
         </section>
       </div>
-
-      {/* Poster Image Modal */}
-      <AnimatePresence>
-        {showPosterModal && (
-          <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/85 backdrop-blur-sm" onClick={() => setShowPosterModal(false)}>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
-              className="relative max-w-3xl w-full bg-slate-950 border border-white/15 rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl"
-              onClick={e => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setShowPosterModal(false)}
-                aria-label="Close giving poster"
-                className="absolute top-3 right-3 z-10 w-9 h-9 grid place-items-center rounded-xl bg-black/60 text-white hover:bg-black/80 border border-white/15 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <img
-                src="/giving-details.jpg"
-                alt="JET Ministries Lipa na M-Pesa Payment Details — Business No 303030, Account Number 2054159938, Name JET MINISTRIES"
-                className="w-full max-h-[85vh] object-contain block"
-              />
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
