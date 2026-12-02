@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Sparkles, ChevronLeft, ChevronRight } from 'lucide-react'
 
 const slides = [
     { 
@@ -10,17 +9,13 @@ const slides = [
         heading: 'PRAYER',
         mainStatement: 'Where hearts meet God.',
         supportingText: 'Where hearts meet God, faith is strengthened, lives are transformed, and we grow together in the power of prayer and fellowship with Him.',
-        primaryCta: { label: 'Learn About Us', href: '/about' },
-        secondaryCta: { label: 'Upcoming Events', href: '/events' }
     },
     { 
-        image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1795639465/word_qtlpqq.jpg',
+        image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1779704204/DSC_8716_vofpcq.jpg',
         objectPosition: 'object-[center_25%]',
         heading: 'THE WORD',
         mainStatement: 'Truth that transforms lives.',
         supportingText: 'Rooted in the truth of God\'s Word, we grow in wisdom, deepen our understanding of His will, and allow His teachings to transform our daily lives.',
-        primaryCta: { label: 'Read Our Blogs', href: '/blog' },
-        secondaryCta: { label: 'Explore Ministries', href: '/about' }
     },
     { 
         image: 'https://res.cloudinary.com/dxeuvtxys/image/upload/v1795639450/worship_lzzjz7.jpg',
@@ -28,8 +23,6 @@ const slides = [
         heading: 'WORSHIP',
         mainStatement: 'Lives surrendered to His glory.',
         supportingText: 'Living to glorify Him in all we do, offering our hearts in genuine worship and surrendering every part of our lives to His honour and praise.',
-        primaryCta: { label: 'View Gallery', href: '/gallery' },
-        secondaryCta: { label: 'Giving & Tithes', href: '/giving' }
     },
 ]
 
@@ -158,27 +151,9 @@ export default function Hero() {
                         </h1>
 
                         {/* Supporting Text */}
-                        <p className="text-xs sm:text-base md:text-lg text-white/90 leading-relaxed max-w-2xl mx-auto mb-6 sm:mb-8 font-normal drop-shadow-[0_1px_10px_rgba(0,0,0,0.6)]">
+                        <p className="text-xs sm:text-base md:text-lg text-white/90 leading-relaxed max-w-2xl mx-auto mb-8 sm:mb-10 font-normal drop-shadow-[0_1px_10px_rgba(0,0,0,0.6)]">
                             {activeSlide.supportingText}
                         </p>
-
-                        {/* CTA Buttons */}
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto mb-8 sm:mb-10">
-                            <Link
-                                to={activeSlide.primaryCta.href}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3 sm:py-3.5 rounded-full bg-[#0096FF] hover:bg-[#0080ee] text-white text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[0_0_24px_rgba(0,150,255,0.4)] transition-all hover:scale-105 active:scale-95 cursor-pointer touch-manipulation"
-                            >
-                                <span>{activeSlide.primaryCta.label}</span>
-                                <ArrowRight className="w-4 h-4" />
-                            </Link>
-
-                            <Link
-                                to={activeSlide.secondaryCta.href}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-3 sm:py-3.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/25 text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-all hover:scale-105 active:scale-95 cursor-pointer touch-manipulation"
-                            >
-                                <span>{activeSlide.secondaryCta.label}</span>
-                            </Link>
-                        </div>
                     </motion.div>
                 </AnimatePresence>
 
