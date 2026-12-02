@@ -1,11 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Calendar, MapPin, Clock, ArrowUpRight, ArrowRight,
-  CalendarX2, ChevronRight, Star, Sparkles, Users, Layers
+  Calendar, MapPin, Clock, ArrowRight,
+  CalendarX2, ChevronRight, ChevronDown, Star, Sparkles, Users
 } from 'lucide-react';
-import { EVENT_CATEGORIES, eventsService } from '@/api/events.service';
+import { eventsService } from '@/api/events.service';
+import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -21,11 +22,10 @@ const TYPE = {
   SPECIAL:         { label: 'Special',    color: '#6366F1', bg: 'rgba(99,102,241,0.1)',  gradient: 'from-[#0f0a2d] to-[#1e1459]' },
 };
 
-const CATEGORY_TABS = [
-  { key: 'ALL',          label: 'All Events' },
-  { key: 'PAST',         label: 'Past Events' },
-  { key: 'UPCOMING',     label: 'Upcoming Events' },
-  ...EVENT_CATEGORIES.map(({ name }) => ({ key: name, label: name })),
+const TIME_OPTIONS = [
+  { key: 'ALL', label: 'All' },
+  { key: 'UPCOMING', label: 'Upcoming' },
+  { key: 'PAST', label: 'Past' },
 ];
 
 const FALLBACK_POSTERS = [
@@ -54,7 +54,26 @@ function parseDateParts(iso) {
   };
 }
 
+function getEffectiveEndDate(event) {
+  const raw = event.endDate || event.date;
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
+function isEventUpcoming(event) {
+  const end = getEffectiveEndDate(event);
+  if (!end) return false;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  return end >= todayStart;
+}
+
 function checkIsJetEvent(event) {
+  if (event.mainCategory === 'JET EVENTS') return true;
+  if (event.mainCategory === 'PARTNERSHIPS') return false;
   if (event.ownership === 'JET') return true;
   if (event.ownership === 'PARTNERSHIP') return false;
   const titleLower = (event.title || '').toLowerCase();
@@ -98,23 +117,28 @@ function SkeletonCard() {
   );
 }
 
-function EmptyState({ filterKey }) {
+function EmptyState({ onReset }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col items-center justify-center py-20 gap-5 text-center"
-    >
+    <div className="flex flex-col items-center justify-center py-20 gap-5 text-center">
       <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
         <CalendarX2 className="w-6 h-6 text-primary" />
       </div>
-      <div>
-        <p className="text-foreground font-semibold text-base mb-1">No events listed</p>
+      <div className="space-y-1">
+        <p className="text-foreground font-semibold text-base">
+          No events match this selection yet.
+        </p>
         <p className="text-muted-foreground text-sm max-w-xs">
-          There are currently no events matching this filter. Check back soon!
+          Try a different category or time filter, or view all listed events.
         </p>
       </div>
-    </motion.div>
+      <button
+        type="button"
+        onClick={onReset}
+        className="inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 cursor-pointer"
+      >
+        View all events
+      </button>
+    </div>
   );
 }
 
@@ -311,7 +335,9 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filter, setFilter] = useState('ALL');
+  const [selectedMain, setSelectedMain] = useState(null);
+  const [selectedSub, setSelectedSub] = useState(null);
+  const [timeFilter, setTimeFilter] = useState('ALL');
 
   const load = useCallback(async () => {
     try {
@@ -326,19 +352,73 @@ export default function Events() {
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = events.filter(e => {
-    if (filter === 'ALL') return true;
-    if (filter === 'PAST' || filter === 'UPCOMING') return e.type === filter;
-    return e.title.toLowerCase() === filter.toLowerCase();
-  });
+  const activeCategoryConfig = getCategoryConfig(selectedMain);
 
-  const featuredHero = filtered.find(e => e.featured) || filtered[0];
+  const handleMainClick = (mainLabel) => {
+    if (selectedMain === mainLabel) {
+      setSelectedMain(null);
+      setSelectedSub(null);
+    } else {
+      setSelectedMain(mainLabel);
+      setSelectedSub(null);
+    }
+  };
+
+  const handleResetAll = () => {
+    setSelectedMain(null);
+    setSelectedSub(null);
+    setTimeFilter('ALL');
+  };
+
+  const filtered = useMemo(() => {
+    const matches = events.filter((e) => {
+      if (selectedMain) {
+        if (e.mainCategory !== selectedMain) return false;
+        if (selectedSub && e.subcategory !== selectedSub) return false;
+      }
+
+      if (timeFilter === 'UPCOMING') return isEventUpcoming(e);
+      if (timeFilter === 'PAST') return !isEventUpcoming(e);
+      return true;
+    });
+
+    if (timeFilter === 'UPCOMING') {
+      return [...matches].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+    }
+
+    if (timeFilter === 'PAST') {
+      return [...matches].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      );
+    }
+
+    return matches;
+  }, [events, selectedMain, selectedSub, timeFilter]);
+
+  const isViewingAllDefault = selectedMain === null && timeFilter === 'ALL';
+  const featuredHero = filtered.find((e) => e.featured) || filtered[0];
+
+  const activeTimeLabel =
+    TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? 'All';
+
+  const breadcrumbParts = [];
+  if (selectedMain && activeCategoryConfig) {
+    breadcrumbParts.push(selectedMain);
+    breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
+  } else {
+    breadcrumbParts.push('All Events');
+  }
+  if (timeFilter !== 'ALL') {
+    breadcrumbParts.push(activeTimeLabel);
+  }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
 
       {/* Header Banner */}
-      <div className="max-w-7xl mx-auto px-6 pt-16 pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-8">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -356,32 +436,128 @@ export default function Events() {
         </motion.div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="sticky top-[56px] z-20 bg-background/85 backdrop-blur-md border-y border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5">
-            {CATEGORY_TABS.map(tab => {
-              const active = filter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setFilter(tab.key)}
-                  className={`min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer active:scale-95 ${
-                    active
-                      ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                      : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+      {/* Two-Level Category Filter & Time Switch */}
+      <div className="sticky top-[56px] z-20 bg-background/90 backdrop-blur-md border-y border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+
+          {/* Primary Row: Main Category Buttons + View All Link + Desktop Time Switch */}
+          <div className="flex flex-col md:flex-row md:items-center gap-3">
+            <div className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3">
+              {MINISTRY_CATEGORIES.map((cat) => {
+                const isOpen = selectedMain === cat.label;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleMainClick(cat.label)}
+                    aria-expanded={isOpen}
+                    className={`min-h-[44px] px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide inline-flex items-center justify-center gap-2 border transition-colors cursor-pointer ${
+                      isOpen
+                        ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
+                        : 'bg-card border-border text-foreground hover:bg-muted/60'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 ${isOpen ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between md:justify-start">
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className={`text-xs sm:text-sm font-semibold px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  isViewingAllDefault
+                    ? 'text-primary underline underline-offset-4'
+                    : 'text-muted-foreground hover:text-primary hover:underline underline-offset-4'
+                }`}
+              >
+                View all events
+              </button>
+            </div>
+
+            {/* Time Switch: Full width row on mobile, right end of same row on desktop */}
+            <div
+              role="group"
+              aria-label="Filter events by time"
+              className="w-full grid grid-cols-3 md:w-auto md:ml-auto md:inline-flex items-center p-1 rounded-xl bg-card border border-border gap-1"
+            >
+              {TIME_OPTIONS.map((opt) => {
+                const active = timeFilter === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setTimeFilter(opt.key)}
+                    className={`min-h-[36px] md:min-h-[34px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Subcategory Pills Row (shown when a main category is open) */}
+          {activeCategoryConfig && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/60">
+              <button
+                type="button"
+                onClick={() => setSelectedSub(null)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  selectedSub === null
+                    ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
+                    : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                }`}
+              >
+                {activeCategoryConfig.allLabel}
+              </button>
+
+              {activeCategoryConfig.subcategories.map((sub) => {
+                const active = selectedSub === sub;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setSelectedSub(sub)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
+                        : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                    }`}
+                  >
+                    {sub}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Active Selection Summary Line */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">
+            <p>
+              <span className="font-semibold text-foreground/80">Showing:</span>{' '}
+              <span>{breadcrumbParts.join(' > ')}</span>
+            </p>
+            {!loading && (
+              <span className="text-[11px] text-muted-foreground/80 shrink-0 ml-2">
+                {filtered.length} {filtered.length === 1 ? 'event' : 'events'}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Events Grid */}
-      <div className="max-w-7xl mx-auto px-6 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         {error && (
           <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-destructive text-sm mb-6 flex justify-between items-center">
             <span>{error}</span>
@@ -394,10 +570,10 @@ export default function Events() {
             <SkeletonCard /><SkeletonCard /><SkeletonCard />
           </div>
         ) : filtered.length === 0 ? (
-          <EmptyState filterKey={filter} />
+          <EmptyState onReset={handleResetAll} />
         ) : (
           <div>
-            {featuredHero && filter === 'ALL' && <FeaturedHeroEvent event={featuredHero} />}
+            {featuredHero && isViewingAllDefault && <FeaturedHeroEvent event={featuredHero} />}
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filtered.map((evt, idx) => (
                 <EventCard key={evt.id} event={evt} index={idx} />

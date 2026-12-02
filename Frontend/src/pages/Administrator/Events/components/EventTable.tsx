@@ -24,21 +24,6 @@ function formatDate(iso?: string | null) {
   });
 }
 
-function checkIsJetEvent(event: Event) {
-  if (event.ownership === "JET") return true;
-  if (event.ownership === "PARTNERSHIP") return false;
-  const titleLower = (event.title || "").toLowerCase();
-  const tagLower = (event.tag || "").toLowerCase();
-  return (
-    titleLower.includes("mission") ||
-    titleLower.includes("ossen") ||
-    titleLower.includes("impact conference") ||
-    titleLower.includes("house fellowship") ||
-    tagLower.includes("mission") ||
-    event.type === "HOME_FELLOWSHIP"
-  );
-}
-
 export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Props) {
   if (events.length === 0) {
     return (
@@ -70,7 +55,6 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
         <tbody>
           {events.map((event, i) => {
             const typeStyle = TYPE_STYLES[event.type] ?? TYPE_STYLES.UPCOMING;
-            const isJet = checkIsJetEvent(event);
             return (
               <motion.tr
                 key={event.id}
@@ -88,14 +72,27 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                     />
                     <div>
                       <p className="text-foreground font-bold leading-snug truncate">{event.title}</p>
-                      <div className="mt-1">
-                        {isJet ? (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#0096FF]/15 text-[#0096FF] border border-[#0096FF]/30">
-                            <Sparkles className="w-2.5 h-2.5" /> JET Event
+                      <div className="mt-1 flex flex-wrap items-center gap-1">
+                        {event.mainCategory ? (
+                          <span
+                            className={`inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                              event.mainCategory === "JET EVENTS"
+                                ? "bg-[#0096FF]/15 text-[#0096FF] border-[#0096FF]/30"
+                                : "bg-purple-500/15 text-purple-400 border-purple-500/30"
+                            }`}
+                          >
+                            {event.mainCategory === "JET EVENTS" ? (
+                              <Sparkles className="w-2.5 h-2.5" />
+                            ) : (
+                              <Users className="w-2.5 h-2.5" />
+                            )}
+                            {event.subcategory
+                              ? `${event.mainCategory} · ${event.subcategory}`
+                              : event.mainCategory}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/30">
-                            <Users className="w-2.5 h-2.5" /> Partnership
+                          <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border">
+                            Uncategorised
                           </span>
                         )}
                       </div>

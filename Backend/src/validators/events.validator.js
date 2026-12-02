@@ -2,10 +2,60 @@
  * Validator module for event endpoints.
  */
 
+const {
+  VALID_MAIN_CATEGORIES,
+  getSubcategoriesForMain,
+  isValidCategoryPair,
+} = require("../constants/ministryCategories");
+
 const VALID_TYPES = [
   "UPCOMING", "PAST", "HOME_FELLOWSHIP",
   "WORSHIP", "CONFERENCE", "OUTREACH", "YOUTH", "PRAYER", "SPECIAL",
 ];
+
+const validateCategoryFields = (req, res) => {
+  if (req.body.mainCategory !== undefined) {
+    if (req.body.mainCategory === "" || req.body.mainCategory === null) {
+      req.body.mainCategory = null;
+    } else if (typeof req.body.mainCategory !== "string") {
+      res.status(400).json({ error: "Main category must be text." });
+      return false;
+    } else {
+      req.body.mainCategory = req.body.mainCategory.trim();
+    }
+  }
+
+  if (req.body.subcategory !== undefined) {
+    if (req.body.subcategory === "" || req.body.subcategory === null) {
+      req.body.subcategory = null;
+    } else if (typeof req.body.subcategory !== "string") {
+      res.status(400).json({ error: "Subcategory must be text." });
+      return false;
+    } else {
+      req.body.subcategory = req.body.subcategory.trim();
+    }
+  }
+
+  const mainCat = req.body.mainCategory ?? null;
+  const subCat = req.body.subcategory ?? null;
+
+  if (mainCat !== null && !VALID_MAIN_CATEGORIES.includes(mainCat)) {
+    res.status(400).json({
+      error: `Invalid main category. Must be one of: ${VALID_MAIN_CATEGORIES.join(", ")}.`,
+    });
+    return false;
+  }
+
+  if (subCat !== null && !isValidCategoryPair(mainCat, subCat)) {
+    const allowed = mainCat ? getSubcategoriesForMain(mainCat).join(", ") : "none without main category";
+    res.status(400).json({
+      error: `Invalid subcategory for ${mainCat || "empty main category"}. Allowed: ${allowed}.`,
+    });
+    return false;
+  }
+
+  return true;
+};
 
 const validateEventCreate = (req, res, next) => {
   const { title, description, location, date, type } = req.body;
@@ -39,6 +89,8 @@ const validateEventCreate = (req, res, next) => {
       error: `Invalid type. Must be one of: ${VALID_TYPES.join(", ")}.`,
     });
   }
+
+  if (!validateCategoryFields(req, res)) return;
 
   next();
 };
@@ -75,6 +127,8 @@ const validateEventUpdate = (req, res, next) => {
       error: `Invalid type. Must be one of: ${VALID_TYPES.join(", ")}.`,
     });
   }
+
+  if (!validateCategoryFields(req, res)) return;
 
   next();
 };

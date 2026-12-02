@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CalendarPlus, Save, Star, ChevronDown, Sparkles, Users } from "lucide-react";
-import { EVENT_CATEGORIES, type Event, type CreateEventPayload, type UpdateEventPayload, type EventOwnership } from "@/api/events.service";
+import { type Event, type CreateEventPayload, type UpdateEventPayload, type EventOwnership } from "@/api/events.service";
+import { MINISTRY_CATEGORIES, getSubcategoriesForMain, type MainCategory } from "@/constants/ministryCategories";
 
 const EVENT_TYPES = [
   { value: "UPCOMING",         label: "Upcoming",           description: "Future scheduled event",         color: "#0096FF" },
@@ -53,6 +54,8 @@ export default function EventModal({ open, event, onClose, onSave }: Props) {
   const [color, setColor] = useState("");
   const [type, setType] = useState<EventType>("UPCOMING");
   const [ownership, setOwnership] = useState<EventOwnership>("PARTNERSHIP");
+  const [mainCategory, setMainCategory] = useState<MainCategory | "">("");
+  const [subcategory, setSubcategory] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [featured, setFeatured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -71,11 +74,13 @@ export default function EventModal({ open, event, onClose, onSave }: Props) {
     setEndDate(ed);
     setTime(event?.time ?? "");
     setTag(event?.tag ?? "");
-    setColor(event?.color ?? EVENT_CATEGORIES.find((category) => category.name === event?.title)?.color ?? "");
+    setColor(event?.color ?? "");
     const storedType = event?.type as EventType | undefined;
     setType(storedType ?? autoType(d));
 
     setOwnership(event?.ownership === "JET" ? "JET" : "PARTNERSHIP");
+    setMainCategory((event?.mainCategory as MainCategory | null) ?? "");
+    setSubcategory(event?.subcategory ?? "");
     setCoverImage(event?.coverImage ?? (Array.isArray(event?.images) ? event.images[0] : ""));
     setFeatured(event?.featured ?? false);
     setError("");
@@ -115,6 +120,8 @@ export default function EventModal({ open, event, onClose, onSave }: Props) {
         color: color || undefined,
         type,
         ownership,
+        mainCategory: mainCategory || null,
+        subcategory: mainCategory && subcategory ? subcategory : null,
         coverImage: coverImage || undefined,
         featured,
       };
@@ -182,29 +189,47 @@ export default function EventModal({ open, event, onClose, onSave }: Props) {
                   </div>
                 )}
 
-                {/* Category Preset Picker */}
-                <div className="space-y-1.5">
-                  <label className={labelCls}>Category Preset (Matches Gallery)</label>
-                  <div className="flex flex-wrap gap-2">
-                    {EVENT_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.name}
-                        type="button"
-                        onClick={() => {
-                          setTitle(cat.name);
-                          setTag(cat.tag);
-                          setColor(cat.color);
-                          setType(cat.status);
-                        }}
-                        className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-all cursor-pointer ${
-                          title === cat.name
-                            ? "bg-primary text-white border-primary shadow-sm"
-                            : "bg-input border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
-                        }`}
-                      >
-                        {cat.name} ({cat.status === "PAST" ? "Past" : "Upcoming"})
-                      </button>
-                    ))}
+                {/* Main Category & Subcategory Selectors */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>Main Category</label>
+                    <select
+                      value={mainCategory}
+                      onChange={(e) => {
+                        const nextMain = e.target.value as MainCategory | "";
+                        setMainCategory(nextMain);
+                        setSubcategory("");
+                        if (nextMain === "JET EVENTS") setOwnership("JET");
+                        if (nextMain === "PARTNERSHIPS") setOwnership("PARTNERSHIP");
+                      }}
+                      className={`${inputCls} cursor-pointer`}
+                    >
+                      <option value="">Uncategorised</option>
+                      {MINISTRY_CATEGORIES.map((cat) => (
+                        <option key={cat.id} value={cat.label}>
+                          {cat.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>Subcategory</label>
+                    <select
+                      value={subcategory}
+                      onChange={(e) => setSubcategory(e.target.value)}
+                      disabled={!mainCategory}
+                      className={`${inputCls} cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      <option value="">
+                        {mainCategory ? "Select subcategory…" : "Choose main category first"}
+                      </option>
+                      {getSubcategoriesForMain(mainCategory).map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 

@@ -39,6 +39,8 @@ const create = async (eventData) => {
       images: eventData.images,
       type: eventData.type ?? "UPCOMING",
       ownership: eventData.ownership ?? "PARTNERSHIP",
+      mainCategory: eventData.mainCategory ?? null,
+      subcategory: eventData.subcategory ?? null,
     },
   });
 };

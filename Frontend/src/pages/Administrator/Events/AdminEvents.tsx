@@ -3,12 +3,12 @@ import { motion } from "framer-motion";
 import { Search, RefreshCw, CalendarPlus } from "lucide-react";
 import {
   eventsService,
-  EVENT_CATEGORIES,
   type Event,
   type EventType,
   type CreateEventPayload,
   type UpdateEventPayload,
 } from "@/api/events.service";
+import { MINISTRY_CATEGORIES } from "@/constants/ministryCategories";
 import jetSwal from "@/lib/swal";
 import EventTable from "./components/EventTable";
 import EventModal from "./components/EventModal";
@@ -108,7 +108,18 @@ export default function AdminEvents() {
 
   const filtered = events
     .filter((e) => typeFilter === "ALL" || e.type === typeFilter)
-    .filter((e) => categoryFilter === "ALL" || e.title.toLowerCase().includes(categoryFilter.toLowerCase()))
+    .filter((e) => {
+      if (categoryFilter === "ALL") return true;
+      if (categoryFilter === "UNCATEGORISED") return !e.mainCategory;
+      if (categoryFilter.startsWith("MAIN:")) {
+        return e.mainCategory === categoryFilter.slice(5);
+      }
+      if (categoryFilter.startsWith("SUB:")) {
+        const [, main, sub] = categoryFilter.split(":");
+        return e.mainCategory === main && e.subcategory === sub;
+      }
+      return true;
+    })
     .filter(
       (e) =>
         e.title.toLowerCase().includes(search.toLowerCase()) ||
@@ -162,8 +173,16 @@ export default function AdminEvents() {
             className="bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground/70 outline-none cursor-pointer hover:border-border transition-colors"
           >
             <option value="ALL">All Categories</option>
-            {EVENT_CATEGORIES.map((category) => (
-              <option key={category.name} value={category.name}>{category.name}</option>
+            <option value="UNCATEGORISED">Uncategorised</option>
+            {MINISTRY_CATEGORIES.map((cat) => (
+              <optgroup key={cat.id} label={cat.label}>
+                <option value={`MAIN:${cat.label}`}>{cat.allLabel}</option>
+                {cat.subcategories.map((sub) => (
+                  <option key={sub} value={`SUB:${cat.label}:${sub}`}>
+                    {sub}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
 

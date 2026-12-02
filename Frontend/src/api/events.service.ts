@@ -1,4 +1,5 @@
 import { request, tokenStore } from "./auth.service";
+import type { MainCategory } from "@/constants/ministryCategories";
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000/api";
 
@@ -25,6 +26,8 @@ export interface Event {
   images?: string[] | null;
   type: EventType;
   ownership?: EventOwnership | null;
+  mainCategory?: MainCategory | null;
+  subcategory?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +46,8 @@ export interface CreateEventPayload {
   images?: string[];
   type?: EventType;
   ownership?: EventOwnership;
+  mainCategory?: MainCategory | null;
+  subcategory?: string | null;
 }
 
 export interface UpdateEventPayload {
@@ -59,6 +64,8 @@ export interface UpdateEventPayload {
   images?: string[];
   type?: EventType;
   ownership?: EventOwnership;
+  mainCategory?: MainCategory | null;
+  subcategory?: string | null;
 }
 
 export interface EventRsvpPayload {
@@ -166,7 +173,9 @@ export const CANONICAL_DEFAULT_EVENTS: Event[] = [
     tag: "Summit",
     color: "#6366F1",
     featured: false,
-    ownership: "JET",
+    ownership: "PARTNERSHIP",
+    mainCategory: "PARTNERSHIPS",
+    subcategory: "Vision Summit",
     coverImage: "https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1200&q=80",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -182,6 +191,8 @@ export const CANONICAL_DEFAULT_EVENTS: Event[] = [
     color: "#F59E0B",
     featured: true,
     ownership: "JET",
+    mainCategory: null,
+    subcategory: null,
     coverImage: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -196,7 +207,9 @@ export const CANONICAL_DEFAULT_EVENTS: Event[] = [
     tag: "Outreach",
     color: "#14B8A6",
     featured: false,
-    ownership: "JET",
+    ownership: "PARTNERSHIP",
+    mainCategory: "PARTNERSHIPS",
+    subcategory: "Abacy Feed a Widow Initiative",
     coverImage: "https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=1200&q=80",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
