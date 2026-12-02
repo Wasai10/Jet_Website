@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { X, ZoomIn, ChevronLeft, ChevronRight, Images, ImageOff, ArrowRight, ChevronDown } from 'lucide-react'
+import {
+  X, ZoomIn, ChevronLeft, ChevronRight, Images, ImageOff,
+  ArrowRight, ChevronDown, ChevronUp, Check
+} from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { galleryService } from '@/api/gallery.service'
+import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories'
 
 const PREVIEW_LIMIT = 4
 
@@ -25,8 +29,7 @@ function SkeletonGrid() {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-function EmptyState({ category }) {
-  const isFiltered = category !== 'All'
+function EmptyState({ isFiltered, onReset }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -50,14 +53,23 @@ function EmptyState({ category }) {
       </div>
       <div className="space-y-1.5">
         <p className="text-foreground font-bold text-base sm:text-lg">
-          {isFiltered ? `No ${category} photos yet` : 'No photos yet'}
+          {isFiltered ? 'No photos match this selection yet' : 'No photos yet'}
         </p>
         <p className="text-muted-foreground text-xs sm:text-sm max-w-xs leading-relaxed">
           {isFiltered
-            ? `Nothing in the ${category} category — try a different filter.`
+            ? 'Try a different category, or view all gallery photos.'
             : 'Beautiful moments are being captured — check back soon.'}
         </p>
       </div>
+      {isFiltered && (
+        <button
+          type="button"
+          onClick={onReset}
+          className="inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 cursor-pointer"
+        >
+          View all photos
+        </button>
+      )}
     </motion.div>
   )
 }
@@ -65,45 +77,97 @@ function EmptyState({ category }) {
 // ── Main section ──────────────────────────────────────────────────────────────
 
 export default function Gallery() {
-  const [photos, setPhotos]                         = useState([])
-  const [loading, setLoading]                       = useState(true)
-  const [activeCategory, setActiveCategory]         = useState('All')
-  const [activeSubcategory, setActiveSubcategory]   = useState(null)
-  const [womensMenuOpen, setWomensMenuOpen]         = useState(false)
-  const [lightboxIndex, setLightboxIndex]           = useState(null)
+  const [photos, setPhotos] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [selectedMain, setSelectedMain] = useState(null)
+  const [selectedSub, setSelectedSub] = useState(null)
+  const [openMenu, setOpenMenu] = useState(null)
+  const [lightboxIndex, setLightboxIndex] = useState(null)
 
+  const menusRef = useRef(null)
+  const triggerRefs = useRef({})
   const touchStartX = useRef(null)
   const touchEndX = useRef(null)
 
   useEffect(() => {
     galleryService
       .getAll()
-      .then(data => setPhotos(data))
+      .then((data) => setPhotos(data))
       .catch(() => setPhotos([]))
       .finally(() => setLoading(false))
   }, [])
 
-  const filtered = photos.filter(p => {
-    if (activeCategory === 'All') return true
-    const pCat = (p.category || '').trim().toLowerCase()
-    const targetCat = activeCategory.trim().toLowerCase()
-    if (pCat !== targetCat) return false
+  // Close open dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!openMenu) return
 
-    if (activeSubcategory) {
-      const pSub = (p.subcategory || '').trim().toLowerCase()
-      const targetSub = activeSubcategory.trim().toLowerCase()
-      if (pSub !== targetSub) return false
+    const handlePointerDown = (e) => {
+      if (menusRef.current && !menusRef.current.contains(e.target)) {
+        setOpenMenu(null)
+      }
     }
-    return true
-  })
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        const closingMenu = openMenu
+        setOpenMenu(null)
+        triggerRefs.current[closingMenu]?.focus()
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [openMenu])
+
+  const handleToggleMenu = (mainLabel) => {
+    setOpenMenu((prev) => (prev === mainLabel ? null : mainLabel))
+  }
+
+  const handleSelectCategory = (mainLabel, subLabel) => {
+    setSelectedMain(mainLabel)
+    setSelectedSub(subLabel)
+    setOpenMenu(null)
+  }
+
+  const handleResetAll = () => {
+    setSelectedMain(null)
+    setSelectedSub(null)
+    setOpenMenu(null)
+  }
+
+  const filtered = useMemo(() => {
+    return photos.filter((p) => {
+      if (!selectedMain) return true
+      const pCat = (p.category || '').trim().toLowerCase()
+      if (pCat !== selectedMain.toLowerCase()) return false
+      if (selectedSub) {
+        const pSub = (p.subcategory || '').trim().toLowerCase()
+        if (pSub !== selectedSub.toLowerCase()) return false
+      }
+      return true
+    })
+  }, [photos, selectedMain, selectedSub])
 
   const previewPhotos = filtered.slice(0, PREVIEW_LIMIT)
   const totalCount = filtered.length
 
-  const openLightbox  = (index) => setLightboxIndex(index)
+  const activeCategoryConfig = getCategoryConfig(selectedMain)
+  const breadcrumbParts = []
+  if (selectedMain && activeCategoryConfig) {
+    breadcrumbParts.push(selectedMain)
+    breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel)
+  } else {
+    breadcrumbParts.push('All photos')
+  }
+
+  const openLightbox = (index) => setLightboxIndex(index)
   const closeLightbox = () => setLightboxIndex(null)
-  const prevImage = () => setLightboxIndex(i => (i - 1 + previewPhotos.length) % previewPhotos.length)
-  const nextImage = () => setLightboxIndex(i => (i + 1) % previewPhotos.length)
+  const prevImage = () => setLightboxIndex((i) => (i - 1 + previewPhotos.length) % previewPhotos.length)
+  const nextImage = () => setLightboxIndex((i) => (i + 1) % previewPhotos.length)
 
   // Touch swipe for mobile lightbox
   const handleTouchStart = (e) => {
@@ -126,16 +190,16 @@ export default function Gallery() {
   useEffect(() => {
     const handleKey = (e) => {
       if (lightboxIndex === null) return
-      if (e.key === 'ArrowLeft')  prevImage()
+      if (e.key === 'ArrowLeft') prevImage()
       if (e.key === 'ArrowRight') nextImage()
-      if (e.key === 'Escape')     closeLightbox()
+      if (e.key === 'Escape') closeLightbox()
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
   }, [lightboxIndex, previewPhotos.length])
 
   return (
-    <section id="gallery" className="relative w-full py-12 sm:py-20 md:py-28 bg-background text-foreground overflow-hidden">
+    <section id="gallery" className="relative w-full py-12 sm:py-20 md:py-28 bg-background text-foreground overflow-x-clip">
       {/* Background glow blobs */}
       <div className="absolute top-0 right-1/3 w-64 sm:w-80 h-64 sm:h-80 bg-[radial-gradient(circle,rgba(0,150,255,0.05),transparent_60%)] pointer-events-none" />
       <div className="absolute bottom-0 left-1/4 w-64 sm:w-80 h-64 sm:h-80 bg-[radial-gradient(circle,rgba(135,206,235,0.04),transparent_60%)] pointer-events-none" />
@@ -152,10 +216,10 @@ export default function Gallery() {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
 
         {/* ── Section header ── */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-4 mb-6 sm:mb-10">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 sm:gap-4 mb-6 sm:mb-8">
           <div>
             <span className="text-primary dark:text-secondary text-[11px] sm:text-xs font-semibold uppercase tracking-widest mb-2 sm:mb-3 block">
-              Moments & Memories
+              Moments &amp; Memories
             </span>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight leading-tight">
               Our Gallery
@@ -173,150 +237,117 @@ export default function Gallery() {
           </div>
         </div>
 
-        {/* ── Category tabs (Horizontally scrollable on mobile) ── */}
-        <div className="space-y-2.5 mb-6 sm:mb-8">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
-            {/* All */}
-            <button
-              onClick={() => {
-                setActiveCategory('All')
-                setActiveSubcategory(null)
-                setWomensMenuOpen(false)
-              }}
-              className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider border transition-all duration-200 shrink-0 whitespace-nowrap cursor-pointer touch-manipulation active:scale-95 ${
-                activeCategory === 'All'
-                  ? 'bg-primary border-primary text-white shadow-[0_0_16px_rgba(0,150,255,0.35)]'
-                  : 'bg-card border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-              }`}
-            >
-              All
-            </button>
+        {/* ── Two-Button Category Dropdowns (Matches Events & Full Gallery Page) ── */}
+        <div className="space-y-3 mb-6 sm:mb-8">
+          <div
+            ref={menusRef}
+            className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
+          >
+            {MINISTRY_CATEGORIES.map((cat, idx) => {
+              const isOpen = openMenu === cat.label
+              const ownsSelection = selectedMain === cat.label
+              const buttonLabel =
+                ownsSelection && selectedSub
+                  ? `${cat.label} · ${selectedSub}`
+                  : cat.label
 
-            {/* Outreach Ministry */}
-            <button
-              onClick={() => {
-                setActiveCategory('Outreach Ministry')
-                setActiveSubcategory('Outreach and Missions')
-                setWomensMenuOpen(false)
-              }}
-              className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider border transition-all duration-200 shrink-0 whitespace-nowrap cursor-pointer touch-manipulation active:scale-95 ${
-                activeCategory === 'Outreach Ministry'
-                  ? 'bg-primary border-primary text-white shadow-[0_0_16px_rgba(0,150,255,0.35)]'
-                  : 'bg-card border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-              }`}
-            >
-              Outreach Ministry
-            </button>
+              return (
+                <div key={cat.id} className="relative min-w-0">
+                  <button
+                    ref={(el) => {
+                      triggerRefs.current[cat.label] = el
+                    }}
+                    type="button"
+                    onClick={() => handleToggleMenu(cat.label)}
+                    aria-expanded={isOpen}
+                    aria-haspopup="listbox"
+                    className={`w-full md:w-auto min-h-[44px] px-3.5 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide flex items-center justify-between md:justify-center gap-2 border transition-colors cursor-pointer ${
+                      ownsSelection
+                        ? 'bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20'
+                        : isOpen
+                          ? 'bg-card text-foreground border-primary ring-2 ring-primary/20'
+                          : 'bg-card border-border text-foreground hover:bg-muted/60'
+                    }`}
+                  >
+                    <span className="truncate">{buttonLabel}</span>
+                    {isOpen ? (
+                      <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    )}
+                  </button>
 
-            {/* Women's Ministry */}
-            <div className="relative shrink-0">
-              <button
-                onClick={() => setWomensMenuOpen(prev => !prev)}
-                className={`flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider border transition-all duration-200 whitespace-nowrap cursor-pointer touch-manipulation active:scale-95 ${
-                  activeCategory === "Women's Ministry"
-                    ? 'bg-primary border-primary text-white shadow-[0_0_16px_rgba(0,150,255,0.35)]'
-                    : 'bg-card border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-                }`}
-              >
-                <span>Women's Ministry</span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+                  {isOpen && (
+                    <div
+                      role="listbox"
+                      aria-label={`${cat.label} subcategories`}
+                      className={`absolute top-full mt-2 z-50 min-w-full w-[min(272px,calc(100vw-2rem))] md:w-[272px] max-h-[60vh] overflow-y-auto rounded-xl bg-card border border-border shadow-2xl py-1.5 animate-in fade-in duration-150 ${
+                        idx === 0 ? 'left-0' : 'right-0 md:left-0 md:right-auto'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={ownsSelection && selectedSub === null}
+                        onClick={() => handleSelectCategory(cat.label, null)}
+                        className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          ownsSelection && selectedSub === null
+                            ? 'bg-primary text-primary-foreground font-semibold'
+                            : 'text-foreground hover:bg-muted/60'
+                        }`}
+                      >
+                        <span>{cat.allLabel}</span>
+                        {ownsSelection && selectedSub === null && (
+                          <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        )}
+                      </button>
 
-              {womensMenuOpen && (
-                <div className="absolute top-full left-0 mt-1.5 w-56 max-w-[calc(100vw-2rem)] bg-card border border-border rounded-xl shadow-xl z-20 py-1 overflow-hidden">
-                  <button
-                    onClick={() => {
-                      setActiveCategory("Women's Ministry")
-                      setActiveSubcategory(null)
-                      setWomensMenuOpen(false)
-                    }}
-                    className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-muted/60"
-                  >
-                    All Women's Ministry
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveCategory("Women's Ministry")
-                      setActiveSubcategory('JET Ladies')
-                      setWomensMenuOpen(false)
-                    }}
-                    className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-muted/60"
-                  >
-                    JET Ladies
-                  </button>
-                  <button
-                    onClick={() => {
-                      setActiveCategory("Women's Ministry")
-                      setActiveSubcategory("International Women's Day")
-                      setWomensMenuOpen(false)
-                    }}
-                    className="w-full text-left px-4 py-2 text-xs font-medium text-foreground hover:bg-muted/60"
-                  >
-                    International Women's Day
-                  </button>
+                      <div className="my-1 border-b border-border/60" role="separator" />
+
+                      {cat.subcategories.map((sub) => {
+                        const isSelected = ownsSelection && selectedSub === sub
+                        return (
+                          <button
+                            key={sub}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelectCategory(cat.label, sub)}
+                            className={`w-full min-h-[44px] px-4 py-2.5 text-sm text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'bg-primary text-primary-foreground font-semibold'
+                                : 'text-foreground hover:bg-muted/60'
+                            }`}
+                          >
+                            <span className="truncate">{sub}</span>
+                            {isSelected && (
+                              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-
-            {/* House Fellowships */}
-            <button
-              onClick={() => {
-                setActiveCategory('House Fellowships')
-                setActiveSubcategory('House Fellowships')
-                setWomensMenuOpen(false)
-              }}
-              className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold uppercase tracking-wider border transition-all duration-200 shrink-0 whitespace-nowrap cursor-pointer touch-manipulation active:scale-95 ${
-                activeCategory === 'House Fellowships'
-                  ? 'bg-primary border-primary text-white shadow-[0_0_16px_rgba(0,150,255,0.35)]'
-                  : 'bg-card border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-              }`}
-            >
-              House Fellowships
-            </button>
+              )
+            })}
           </div>
 
-          {/* Subcategory Pill Track for Women's Ministry */}
-          {activeCategory === "Women's Ministry" && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4 sm:mx-0 sm:px-0"
-            >
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <p className="truncate">
+              <span className="font-semibold text-foreground/80">Showing:</span>{' '}
+              <span>{breadcrumbParts.join(' > ')}</span>
+            </p>
+            {selectedMain && (
               <button
                 type="button"
-                onClick={() => setActiveSubcategory(null)}
-                className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border shrink-0 transition-all cursor-pointer ${
-                  !activeSubcategory
-                    ? 'bg-primary/20 border-primary text-primary font-bold shadow-xs'
-                    : 'bg-card border-border text-muted-foreground hover:text-foreground'
-                }`}
+                onClick={handleResetAll}
+                className="text-[11px] font-semibold text-primary hover:underline shrink-0 ml-2 cursor-pointer"
               >
-                All Women's
+                Reset
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubcategory('JET Ladies')}
-                className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border shrink-0 transition-all cursor-pointer ${
-                  activeSubcategory === 'JET Ladies'
-                    ? 'bg-primary/20 border-primary text-primary font-bold shadow-xs'
-                    : 'bg-card border-border text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                JET Ladies
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSubcategory("International Women's Day")}
-                className={`px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border shrink-0 transition-all cursor-pointer ${
-                  activeSubcategory === "International Women's Day"
-                    ? 'bg-primary/20 border-primary text-primary font-bold shadow-xs'
-                    : 'bg-card border-border text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                International Women's Day
-              </button>
-            </motion.div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* ── Loading ── */}
@@ -324,14 +355,14 @@ export default function Gallery() {
 
         {/* ── Empty ── */}
         {!loading && previewPhotos.length === 0 && (
-          <EmptyState category={activeSubcategory || activeCategory} />
+          <EmptyState isFiltered={selectedMain !== null} onReset={handleResetAll} />
         )}
 
         {/* ── Masonry grid (2 columns on mobile) ── */}
         {!loading && previewPhotos.length > 0 && (
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${activeCategory}-${activeSubcategory}`}
+              key={`${selectedMain ?? 'all'}-${selectedSub ?? 'all'}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -426,7 +457,7 @@ export default function Gallery() {
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.2 }}
               className="relative max-w-4xl w-full mx-1 sm:mx-8 md:mx-16 rounded-xl sm:rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-black"
-              onClick={e => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
             >
               <img
                 src={previewPhotos[lightboxIndex]?.url}
