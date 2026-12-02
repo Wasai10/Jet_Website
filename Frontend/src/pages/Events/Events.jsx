@@ -386,12 +386,6 @@ export default function Events() {
     setOpenMenu((prev) => (prev === mainLabel ? null : mainLabel));
   };
 
-  const handleClearCategory = () => {
-    setSelectedMain(null);
-    setSelectedSub(null);
-    setOpenMenu(null);
-  };
-
   const handleSelectCategory = (mainLabel, subLabel) => {
     setSelectedMain(mainLabel);
     setSelectedSub(subLabel);
@@ -576,22 +570,7 @@ export default function Events() {
               })}
             </div>
 
-            {/* View all events link: own row below buttons on mobile, right after buttons on desktop */}
-            <div className="flex items-center">
-              <button
-                type="button"
-                onClick={handleClearCategory}
-                className={`text-xs sm:text-sm font-semibold px-1.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
-                  selectedMain === null
-                    ? 'text-primary underline underline-offset-4'
-                    : 'text-muted-foreground hover:text-primary hover:underline underline-offset-4'
-                }`}
-              >
-                View all events
-              </button>
-            </div>
-
-            {/* Time Switch: Full width row below View all events on mobile, right end of same row on desktop */}
+            {/* Time Switch: Full width row below buttons on mobile, right end of same row on desktop */}
             <div
               role="group"
               aria-label="Filter events by time"
