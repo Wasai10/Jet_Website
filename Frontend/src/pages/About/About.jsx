@@ -135,50 +135,45 @@ export default function About() {
                 </motion.div>
             </section>
 
-            {/* 4. What We Believe */}
+            {/* 4. Core Values */}
             <section className="bg-muted/40 py-20">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-14">
-                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">What We Believe</h2>
+                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Core Values</h2>
                         <p className="text-muted-foreground max-w-3xl mx-auto">
-                            We believe in the authority of Scripture, the transforming power of the Gospel, and the call to build people into fully committed followers of Christ.
+                            The foundational principles that guide our faith, character, and ministry at JET Ministries International.
                         </p>
                     </div>
 
-                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    <div className="flex flex-wrap justify-center gap-6">
                         {[
                             {
-                                title: "In the Beginning God",
-                                body: "We believe God is the origin of all things, the source of life, and the architect of purpose. Before any movement, any vision, or any generation, there was God — sovereign, creative, and active. We build our lives and our ministry on that truth.",
+                                title: "The Word of God",
+                                body: "The Bible is where we draw our convictions, it is our yardstick, standard and a point of reference.",
                                 className: "bg-gradient-to-br from-blue-600/15 via-blue-500/10 to-cyan-500/10 border-blue-500/30"
                             },
                             {
-                                title: "The Word Is Life",
-                                body: "We believe the Word of God is alive, authoritative, and transformative. It is the standard that shapes character, governs destiny, and releases wisdom for personal growth, leadership, family restoration, and national revival.",
+                                title: "Christ Centeredness",
+                                body: "It's all about Christ. Jesus Christ should be the citadel of our inspiration and motivation.",
                                 className: "bg-gradient-to-br from-indigo-600/15 via-violet-500/10 to-purple-500/10 border-violet-500/30"
                             },
                             {
-                                title: "God with Us",
-                                body: "We believe God is not distant. He is present, personal, and deeply involved in the lives of His people. Where God is at work, there is hope, healing, direction, and the power to rise above limitation into divine assignment.",
+                                title: "God Receives All the Glory and Credit",
+                                body: "We value giving God all the glory in all humility. Pride tells us that we are the reason things are moving and happening.",
                                 className: "bg-gradient-to-br from-cyan-600/15 via-sky-500/10 to-blue-500/10 border-sky-500/30"
                             },
                             {
-                                title: "Growth That Produces Greatness",
-                                body: "We believe in growth that is intentional, disciplined, and visible. We are not content with spiritual inactivity. We pursue growth in wisdom, character, influence, and capacity so people can become meaningful contributors to the kingdom and society.",
+                                title: "Prayer",
+                                body: "This energizes our work; prayer is the detonator of evangelism.",
                                 className: "bg-gradient-to-br from-primary/20 via-blue-600/10 to-indigo-500/10 border-primary/30"
                             },
                             {
-                                title: "Unity That Builds Nations",
-                                body: "We believe unity is not weakness; it is power. When believers, leaders, and communities align around purpose, they become a force for restoration, influence, and transformation. We are committed to strong relationships, shared vision, and collective impact.",
+                                title: "Evangelism and Discipleship",
+                                body: "Response to the Great Commission and constant discipleship.",
                                 className: "bg-gradient-to-br from-violet-600/15 via-purple-500/10 to-fuchsia-500/10 border-purple-500/30"
-                            },
-                            {
-                                title: "Kingdom Economics & Transformation",
-                                body: "We believe the Gospel must move beyond spiritual expression into practical transformation. We are committed to raising people who are not only spiritually strong but also economically empowered, responsible, and impactful — creating a generation that can build, sustain, and bless communities with wisdom and excellence.",
-                                className: "bg-gradient-to-br from-sky-600/15 via-blue-500/10 to-indigo-500/10 border-sky-600/30"
                             }
                         ].map(({ title, body, className }) => (
-                            <div key={title} className={`rounded-3xl border p-6 shadow-sm ${className}`}>
+                            <div key={title} className={`w-full md:w-[calc(50%-0.75rem)] xl:w-[calc(33.333%-1rem)] rounded-3xl border p-6 shadow-sm ${className}`}>
                                 <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 mb-5 flex items-center justify-center">
                                     <span className="text-lg font-black text-primary">✦</span>
                                 </div>
@@ -194,7 +189,7 @@ export default function About() {
             <section className="bg-muted/40 py-20">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Meet your Leaders!!</h2>
+                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Meet Our Leaders</h2>
                         <p className="text-muted-foreground">Meet the dedicated individuals guiding our ministries.</p>
                     </div>
                     {leaders.length === 0 ? (
