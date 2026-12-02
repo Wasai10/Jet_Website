@@ -1,13 +1,19 @@
 import { motion } from "framer-motion";
-import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users, Repeat } from "lucide-react";
+import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users, Repeat, Bell, Video } from "lucide-react";
 import type { Event } from "@/api/events.service";
-import { getRecurringSchedule, isEventUpcoming } from "@/constants/ministryCategories";
+import {
+  eventUsesReminder,
+  getEventMeetingLink,
+  getRecurringSchedule,
+  isEventUpcoming,
+} from "@/constants/ministryCategories";
 
 interface Props {
   events: Event[];
   onEdit: (event: Event) => void;
   onDelete: (event: Event) => void;
   onViewRsvps: (event: Event) => void;
+  onViewReminders: (event: Event) => void;
 }
 
 function formatDate(iso?: string | null) {
@@ -19,7 +25,7 @@ function formatDate(iso?: string | null) {
   });
 }
 
-export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Props) {
+export default function EventTable({ events, onEdit, onDelete, onViewRsvps, onViewReminders }: Props) {
   if (events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
@@ -51,6 +57,8 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
           {events.map((event, i) => {
             const upcoming = isEventUpcoming(event);
             const recurring = getRecurringSchedule(event);
+            const usesReminder = eventUsesReminder(event);
+            const meetingLink = getEventMeetingLink(event);
             return (
               <motion.tr
                 key={event.id}
@@ -156,15 +164,40 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                   </span>
                 </td>
 
-                {/* View RSVPs Button */}
+                {/* Registrations / Reminders */}
                 <td className="px-4 py-3.5">
-                  <button
-                    onClick={() => onViewRsvps(event)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-bold hover:bg-primary hover:text-primary-foreground transition-all cursor-pointer"
-                  >
-                    <UsersRound className="w-3.5 h-3.5" />
-                    <span>View RSVPs</span>
-                  </button>
+                  {usesReminder ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onViewReminders(event)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-bold hover:bg-primary hover:text-primary-foreground transition-all cursor-pointer"
+                      >
+                        <Bell className="w-3.5 h-3.5" />
+                        <span>Reminders</span>
+                      </button>
+                      {meetingLink && (
+                        <a
+                          href={meetingLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Open meeting link"
+                          className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500 hover:text-white flex items-center justify-center transition-all"
+                        >
+                          <Video className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onViewRsvps(event)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs font-bold hover:bg-primary hover:text-primary-foreground transition-all cursor-pointer"
+                    >
+                      <UsersRound className="w-3.5 h-3.5" />
+                      <span>View RSVPs</span>
+                    </button>
+                  )}
                 </td>
 
                 {/* Actions */}

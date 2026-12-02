@@ -108,6 +108,27 @@ const getAllRsvps = async (req, res) => {
   }
 };
 
+const createReminder = async (req, res) => {
+  try {
+    const reminder = await eventService.subscribeReminder(req.params.id, req.body);
+    return res.status(201).json({
+      message: "Reminder saved! We've registered your email for reminders.",
+      reminder,
+    });
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+};
+
+const getEventReminders = async (req, res) => {
+  try {
+    const reminders = await eventService.getEventReminders(req.params.id);
+    return res.status(200).json({ reminders });
+  } catch (error) {
+    return res.status(404).json({ error: error.message });
+  }
+};
+
 module.exports = {
   getAllEvents,
   getEventById,
@@ -118,4 +139,6 @@ module.exports = {
   createRsvp,
   getEventRsvps,
   getAllRsvps,
+  createReminder,
+  getEventReminders,
 };

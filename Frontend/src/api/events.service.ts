@@ -28,6 +28,7 @@ export interface Event {
   ownership?: EventOwnership | null;
   mainCategory?: MainCategory | null;
   subcategory?: string | null;
+  meetingLink?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -48,6 +49,7 @@ export interface CreateEventPayload {
   ownership?: EventOwnership;
   mainCategory?: MainCategory | null;
   subcategory?: string | null;
+  meetingLink?: string | null;
 }
 
 export interface UpdateEventPayload {
@@ -66,6 +68,20 @@ export interface UpdateEventPayload {
   ownership?: EventOwnership;
   mainCategory?: MainCategory | null;
   subcategory?: string | null;
+  meetingLink?: string | null;
+}
+
+export interface EventReminderPayload {
+  fullName?: string;
+  email: string;
+}
+
+export interface EventReminder {
+  id: string;
+  eventId: string;
+  fullName?: string | null;
+  email: string;
+  createdAt: string;
 }
 
 export interface EventRsvpPayload {
@@ -235,5 +251,19 @@ export const eventsService = {
   async getAllRsvps(): Promise<EventRsvp[]> {
     const data = await request<{ rsvps: EventRsvp[] }>("GET", "/events/rsvps/all");
     return data.rsvps;
+  },
+
+  async subscribeReminder(id: string, payload: EventReminderPayload): Promise<EventReminder> {
+    const data = await request<{ message: string; reminder: EventReminder }>(
+      "POST",
+      `/events/${id}/reminders`,
+      payload
+    );
+    return data.reminder;
+  },
+
+  async getReminders(id: string): Promise<EventReminder[]> {
+    const data = await request<{ reminders: EventReminder[] }>("GET", `/events/${id}/reminders`);
+    return data.reminders;
   },
 };

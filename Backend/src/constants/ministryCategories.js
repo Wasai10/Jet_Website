@@ -27,11 +27,17 @@ const RECURRING_SUBCATEGORY_SCHEDULES = {
     label: "Recurrent on Mondays",
     shortBadge: "MON",
     subBadge: "EVERY MONDAY",
+    defaultMeetingLink: "https://meet.google.com/iyk-rvrh-tvw",
+    usesReminderInsteadOfRsvp: true,
+    rrule: "FREQ=WEEKLY;BYDAY=MO",
   },
   "Virtual Fellowship": {
     label: "Once a month",
     shortBadge: "1×",
     subBadge: "ONCE A MONTH",
+    defaultMeetingLink: null,
+    usesReminderInsteadOfRsvp: false,
+    rrule: "FREQ=MONTHLY",
   },
 };
 

@@ -57,9 +57,11 @@ model Event {
   ownership    String   @default("PARTNERSHIP")
   mainCategory String?
   subcategory  String?
+  meetingLink  String?
   createdAt    DateTime @default(now())
   updatedAt   DateTime @updatedAt
   rsvps       EventRsvp[]
+  reminders   EventReminder[]
 }
 
 model EventRsvp {
@@ -71,6 +73,17 @@ model EventRsvp {
   phone     String?
   guests    Int      @default(1)
   notes     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, email])
+}
+
+model EventReminder {
+  id        String   @id @default(uuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  fullName  String?
+  email     String
   createdAt DateTime @default(now())
 
   @@unique([eventId, email])

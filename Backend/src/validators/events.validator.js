@@ -58,6 +58,25 @@ const validateCategoryFields = (req, res) => {
   return true;
 };
 
+const validateMeetingLink = (req, res) => {
+  if (req.body.meetingLink === undefined) return true;
+  if (req.body.meetingLink === "" || req.body.meetingLink === null) {
+    req.body.meetingLink = null;
+    return true;
+  }
+  if (typeof req.body.meetingLink !== "string") {
+    res.status(400).json({ error: "Meeting link must be text." });
+    return false;
+  }
+  const trimmed = req.body.meetingLink.trim();
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) {
+    res.status(400).json({ error: "Meeting link must be a valid URL starting with http:// or https://." });
+    return false;
+  }
+  req.body.meetingLink = trimmed;
+  return true;
+};
+
 const validateEventCreate = (req, res, next) => {
   const { title, description, location, date, type } = req.body;
 
@@ -80,6 +99,7 @@ const validateEventCreate = (req, res, next) => {
   }
 
   if (!validateCategoryFields(req, res)) return;
+  if (!validateMeetingLink(req, res)) return;
 
   const isRecurring = Boolean(getRecurringSchedule(req.body.subcategory));
   if (isRecurring) {
@@ -124,6 +144,7 @@ const validateEventUpdate = (req, res, next) => {
   }
 
   if (!validateCategoryFields(req, res)) return;
+  if (!validateMeetingLink(req, res)) return;
 
   const isRecurring = Boolean(getRecurringSchedule(req.body.subcategory));
   if (isRecurring) {
@@ -166,8 +187,24 @@ const validateEventRsvp = (req, res, next) => {
   next();
 };
 
+const validateEventReminder = (req, res, next) => {
+  const { fullName, email } = req.body;
+  if (fullName !== undefined && fullName !== null && typeof fullName !== "string") {
+    return res.status(400).json({ error: "Name must be text." });
+  }
+  if (!email || typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email.trim())) {
+    return res.status(400).json({ error: "Please enter a valid email address." });
+  }
+  req.body.email = email.trim().toLowerCase();
+  if (typeof fullName === "string") {
+    req.body.fullName = fullName.trim() || null;
+  }
+  next();
+};
+
 module.exports = {
   validateEventCreate,
   validateEventUpdate,
   validateEventRsvp,
+  validateEventReminder,
 };

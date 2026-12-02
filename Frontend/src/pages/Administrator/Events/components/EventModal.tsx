@@ -53,6 +53,7 @@ export default function EventModal({
   const [color, setColor] = useState("");
   const [mainCategory, setMainCategory] = useState<MainCategory>(MINISTRY_CATEGORIES[0].label);
   const [subcategory, setSubcategory] = useState<string>(MINISTRY_CATEGORIES[0].subcategories[0]);
+  const [meetingLink, setMeetingLink] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [featured, setFeatured] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -81,6 +82,8 @@ export default function EventModal({
 
     setMainCategory(initialMain);
     setSubcategory(initialSub);
+    const defaultLink = getRecurringSchedule(initialSub)?.defaultMeetingLink ?? "";
+    setMeetingLink(event?.meetingLink ?? defaultLink);
     setCoverImage(event?.coverImage ?? (Array.isArray(event?.images) ? event.images[0] : ""));
     setFeatured(event?.featured ?? false);
     setError("");
@@ -89,7 +92,20 @@ export default function EventModal({
   const handleMainCategoryChange = (nextMain: MainCategory) => {
     setMainCategory(nextMain);
     const nextSubs = getSubcategoriesForMain(nextMain);
-    setSubcategory(nextSubs[0] ?? "");
+    const nextSub = nextSubs[0] ?? "";
+    setSubcategory(nextSub);
+    const defaultLink = getRecurringSchedule(nextSub)?.defaultMeetingLink;
+    if (defaultLink && !meetingLink.trim()) {
+      setMeetingLink(defaultLink);
+    }
+  };
+
+  const handleSubcategoryChange = (nextSub: string) => {
+    setSubcategory(nextSub);
+    const defaultLink = getRecurringSchedule(nextSub)?.defaultMeetingLink;
+    if (defaultLink && !meetingLink.trim()) {
+      setMeetingLink(defaultLink);
+    }
   };
 
   const recurringSchedule = getRecurringSchedule(subcategory);
@@ -130,6 +146,7 @@ export default function EventModal({
         ownership: derivedOwnership,
         mainCategory,
         subcategory,
+        meetingLink: meetingLink.trim() || null,
         coverImage: coverImage.trim() || undefined,
         featured,
       };
@@ -223,7 +240,7 @@ export default function EventModal({
                     </label>
                     <select
                       value={subcategory}
-                      onChange={(e) => setSubcategory(e.target.value)}
+                      onChange={(e) => handleSubcategoryChange(e.target.value)}
                       className={`${inputCls} cursor-pointer`}
                     >
                       {getSubcategoriesForMain(mainCategory).map((sub) => (
@@ -270,10 +287,29 @@ export default function EventModal({
                   <input
                     value={location}
                     onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. JET Main Auditorium"
+                    placeholder="e.g. Online or JET Main Auditorium"
                     className={inputCls}
                   />
                 </div>
+
+                {/* Recurring / Online Meeting Link (shown for Morning Devotion, Virtual Fellowship, or events with a link) */}
+                {(recurringSchedule || meetingLink) && (
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>
+                      Meeting Link{" "}
+                      <span className="text-muted-foreground/40 normal-case font-normal">
+                        (replaces RSVP with Join + Remind Me)
+                      </span>
+                    </label>
+                    <input
+                      type="url"
+                      value={meetingLink}
+                      onChange={(e) => setMeetingLink(e.target.value)}
+                      placeholder="https://meet.google.com/..."
+                      className={inputCls}
+                    />
+                  </div>
+                )}
 
                 {/* Date / Recurring Schedule */}
                 {recurringSchedule ? (

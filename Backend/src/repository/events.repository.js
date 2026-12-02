@@ -46,6 +46,7 @@ const create = async (eventData) => {
       ownership: eventData.ownership ?? "PARTNERSHIP",
       mainCategory: eventData.mainCategory ?? null,
       subcategory: eventData.subcategory ?? null,
+      meetingLink: eventData.meetingLink ?? null,
     },
   });
 };
@@ -69,6 +70,7 @@ const update = async (id, eventData) => {
     "ownership",
     "mainCategory",
     "subcategory",
+    "meetingLink",
   ];
 
   for (const field of allowedFields) {
@@ -124,6 +126,32 @@ const findAllRsvps = async () => {
   });
 };
 
+const createReminder = async (eventId, data) => {
+  return prisma.eventReminder.upsert({
+    where: {
+      eventId_email: {
+        eventId,
+        email: data.email,
+      },
+    },
+    update: {
+      fullName: data.fullName ?? undefined,
+    },
+    create: {
+      eventId,
+      fullName: data.fullName ?? null,
+      email: data.email,
+    },
+  });
+};
+
+const findRemindersByEventId = async (eventId) => {
+  return prisma.eventReminder.findMany({
+    where: { eventId },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
 module.exports = {
   findAll,
   findById,
@@ -133,4 +161,6 @@ module.exports = {
   createRsvp,
   findRsvpsByEventId,
   findAllRsvps,
+  createReminder,
+  findRemindersByEventId,
 };

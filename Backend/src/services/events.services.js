@@ -52,14 +52,20 @@ const getEventById = async (id) => {
  * Create a new event.
  */
 const createEvent = async (eventData) => {
-  const isRecurring = Boolean(getRecurringSchedule(eventData.subcategory));
+  const recurring = getRecurringSchedule(eventData.subcategory);
+  const isRecurring = Boolean(recurring);
   const normalizedDate = eventData.date || new Date().toISOString();
   const normalizedEndDate = isRecurring ? null : (eventData.endDate || null);
+  const normalizedMeetingLink =
+    eventData.meetingLink !== undefined
+      ? eventData.meetingLink
+      : (recurring?.defaultMeetingLink ?? null);
 
   const normalized = {
     ...eventData,
     date: normalizedDate,
     endDate: normalizedEndDate,
+    meetingLink: normalizedMeetingLink,
     type: deriveEventType({
       date: normalizedDate,
       endDate: normalizedEndDate,
@@ -77,7 +83,8 @@ const updateEvent = async (id, eventData) => {
   const existing = await getEventById(id);
   const nextSubcategory =
     eventData.subcategory !== undefined ? eventData.subcategory : existing.subcategory;
-  const isRecurring = Boolean(getRecurringSchedule(nextSubcategory));
+  const recurring = getRecurringSchedule(nextSubcategory);
+  const isRecurring = Boolean(recurring);
   const nextDate = eventData.date !== undefined ? eventData.date : existing.date;
   const nextEndDate = isRecurring
     ? null
@@ -86,11 +93,16 @@ const updateEvent = async (id, eventData) => {
       : existing.endDate;
   const nextMainCategory =
     eventData.mainCategory !== undefined ? eventData.mainCategory : existing.mainCategory;
+  const nextMeetingLink =
+    eventData.meetingLink !== undefined
+      ? eventData.meetingLink
+      : (existing.meetingLink ?? recurring?.defaultMeetingLink ?? null);
 
   const normalized = {
     ...eventData,
     date: nextDate,
     endDate: nextEndDate,
+    meetingLink: nextMeetingLink,
     type: deriveEventType({
       date: nextDate,
       endDate: nextEndDate,
@@ -130,6 +142,16 @@ const getAllRsvps = async () => {
   return eventRepository.findAllRsvps();
 };
 
+const subscribeReminder = async (eventId, data) => {
+  await getEventById(eventId);
+  return eventRepository.createReminder(eventId, data);
+};
+
+const getEventReminders = async (eventId) => {
+  await getEventById(eventId);
+  return eventRepository.findRemindersByEventId(eventId);
+};
+
 module.exports = {
   getAllEvents,
   getEventById,
@@ -139,4 +161,6 @@ module.exports = {
   rsvpToEvent,
   getEventRsvps,
   getAllRsvps,
+  subscribeReminder,
+  getEventReminders,
 };

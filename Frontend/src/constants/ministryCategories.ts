@@ -26,6 +26,9 @@ export interface RecurringSchedule {
   label: string;
   shortBadge: string;
   subBadge: string;
+  defaultMeetingLink?: string;
+  usesReminderInsteadOfRsvp?: boolean;
+  rrule: string;
 }
 
 export const RECURRING_SUBCATEGORY_SCHEDULES: Record<string, RecurringSchedule> = {
@@ -33,11 +36,16 @@ export const RECURRING_SUBCATEGORY_SCHEDULES: Record<string, RecurringSchedule> 
     label: "Recurrent on Mondays",
     shortBadge: "MON",
     subBadge: "EVERY MONDAY",
+    defaultMeetingLink: "https://meet.google.com/iyk-rvrh-tvw",
+    usesReminderInsteadOfRsvp: true,
+    rrule: "FREQ=WEEKLY;BYDAY=MO",
   },
   "Virtual Fellowship": {
     label: "Once a month",
     shortBadge: "1×",
     subBadge: "ONCE A MONTH",
+    usesReminderInsteadOfRsvp: false,
+    rrule: "FREQ=MONTHLY",
   },
 };
 
@@ -57,20 +65,48 @@ export function getSubcategoriesForMain(mainCategory?: string | null): readonly 
 }
 
 export function getRecurringSchedule(
-  eventOrSubcategory?: string | { subcategory?: string | null } | null
+  eventOrSubcategory?: string | { subcategory?: string | null; title?: string | null } | null
 ): RecurringSchedule | null {
-  const sub =
-    typeof eventOrSubcategory === "string"
-      ? eventOrSubcategory
-      : eventOrSubcategory?.subcategory;
-  if (!sub) return null;
-  return RECURRING_SUBCATEGORY_SCHEDULES[sub] ?? null;
+  if (!eventOrSubcategory) return null;
+  if (typeof eventOrSubcategory === "string") {
+    return RECURRING_SUBCATEGORY_SCHEDULES[eventOrSubcategory] ?? null;
+  }
+  if (eventOrSubcategory.subcategory && RECURRING_SUBCATEGORY_SCHEDULES[eventOrSubcategory.subcategory]) {
+    return RECURRING_SUBCATEGORY_SCHEDULES[eventOrSubcategory.subcategory];
+  }
+  const titleLower = (eventOrSubcategory.title ?? "").trim().toLowerCase();
+  if (titleLower.includes("morning devotion")) {
+    return RECURRING_SUBCATEGORY_SCHEDULES["Morning Devotion"];
+  }
+  return null;
+}
+
+export function getEventMeetingLink(event?: {
+  meetingLink?: string | null;
+  subcategory?: string | null;
+  title?: string | null;
+} | null): string | null {
+  if (!event) return null;
+  const direct = event.meetingLink?.trim();
+  if (direct) return direct;
+  return getRecurringSchedule(event)?.defaultMeetingLink ?? null;
+}
+
+export function eventUsesReminder(event?: {
+  meetingLink?: string | null;
+  subcategory?: string | null;
+  title?: string | null;
+} | null): boolean {
+  if (!event) return false;
+  if (getRecurringSchedule(event)?.usesReminderInsteadOfRsvp) return true;
+  return Boolean(event.meetingLink?.trim());
 }
 
 export function isEventUpcoming(event: {
   date?: string | null;
   endDate?: string | null;
   subcategory?: string | null;
+  title?: string | null;
 }): boolean {
   if (getRecurringSchedule(event)) return true;
   const raw = event.endDate || event.date;

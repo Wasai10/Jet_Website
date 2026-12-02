@@ -10,12 +10,14 @@ const router = express.Router();
 router.get("/", eventsController.getAllEvents);
 router.get("/:id", eventsController.getEventById);
 router.post("/:id/rsvp", eventsValidator.validateEventRsvp, eventsController.createRsvp);
+router.post("/:id/reminders", eventsValidator.validateEventReminder, eventsController.createReminder);
 
 // Authenticated routes — only logged-in users can create, update, delete
 router.get("/rsvps/all", authenticateJWT, requireAdmin, eventsController.getAllRsvps);
 router.post("/", authenticateJWT, eventsValidator.validateEventCreate, eventsController.createEvent);
 router.post("/upload", authenticateJWT, parseEventImageUpload, uploadEventImageToCloudinary, eventsController.uploadEventImage);
 router.get("/:id/rsvps", authenticateJWT, requireAdmin, eventsController.getEventRsvps);
+router.get("/:id/reminders", authenticateJWT, requireAdmin, eventsController.getEventReminders);
 router.put("/:id", authenticateJWT, eventsValidator.validateEventUpdate, eventsController.updateEvent);
 router.delete("/:id", authenticateJWT, eventsController.deleteEvent);
 
