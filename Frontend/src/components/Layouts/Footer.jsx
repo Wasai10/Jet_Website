@@ -95,7 +95,7 @@ export default function Footer() {
                                 </a>
 
                                 <a
-                                    href="https://www.tiktok.com/@jet_ministries?_r=1&_t=ZS-9Bsza9YDXRE"
+                                    href="https://www.tiktok.com/@jet_ministries?_r=1&_t=ZS-9Btc6ZB2S7o"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Follow JET Ministries on TikTok"
