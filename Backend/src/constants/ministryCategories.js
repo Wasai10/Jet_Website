@@ -22,6 +22,19 @@ const MINISTRY_CATEGORIES = [
   },
 ];
 
+const RECURRING_SUBCATEGORY_SCHEDULES = {
+  "Morning Devotion": {
+    label: "Recurrent on Mondays",
+    shortBadge: "MON",
+    subBadge: "EVERY MONDAY",
+  },
+  "Virtual Fellowship": {
+    label: "Once a month",
+    shortBadge: "1×",
+    subBadge: "ONCE A MONTH",
+  },
+};
+
 const VALID_MAIN_CATEGORIES = MINISTRY_CATEGORIES.map((c) => c.label);
 
 const getSubcategoriesForMain = (mainCategory) => {
@@ -37,9 +50,33 @@ const isValidCategoryPair = (mainCategory, subcategory) => {
   return getSubcategoriesForMain(mainCategory).includes(subcategory);
 };
 
+const getRecurringSchedule = (eventOrSubcategory) => {
+  const sub =
+    typeof eventOrSubcategory === "string"
+      ? eventOrSubcategory
+      : eventOrSubcategory?.subcategory;
+  if (!sub) return null;
+  return RECURRING_SUBCATEGORY_SCHEDULES[sub] || null;
+};
+
+const isEventUpcoming = (event) => {
+  if (getRecurringSchedule(event)) return true;
+  const raw = event?.endDate || event?.date;
+  if (!raw) return false;
+  const end = new Date(raw);
+  if (Number.isNaN(end.getTime())) return false;
+  end.setHours(23, 59, 59, 999);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  return end >= todayStart;
+};
+
 module.exports = {
   MINISTRY_CATEGORIES,
+  RECURRING_SUBCATEGORY_SCHEDULES,
   VALID_MAIN_CATEGORIES,
   getSubcategoriesForMain,
   isValidCategoryPair,
+  getRecurringSchedule,
+  isEventUpcoming,
 };

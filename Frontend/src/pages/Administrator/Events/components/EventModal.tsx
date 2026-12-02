@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CalendarPlus, Save, Star } from "lucide-react";
+import { X, CalendarPlus, Save, Star, Repeat } from "lucide-react";
 import {
   type Event,
   type CreateEventPayload,
@@ -10,6 +10,7 @@ import {
 import {
   MINISTRY_CATEGORIES,
   getSubcategoriesForMain,
+  getRecurringSchedule,
   isEventUpcoming,
   type MainCategory,
 } from "@/constants/ministryCategories";
@@ -91,7 +92,12 @@ export default function EventModal({
     setSubcategory(nextSubs[0] ?? "");
   };
 
-  const derivedUpcoming = date ? isEventUpcoming({ date, endDate: endDate || null }) : true;
+  const recurringSchedule = getRecurringSchedule(subcategory);
+  const derivedUpcoming = recurringSchedule
+    ? true
+    : date
+      ? isEventUpcoming({ date, endDate: endDate || null, subcategory })
+      : true;
   const derivedOwnership: EventOwnership =
     mainCategory === "JET EVENTS" ? "JET" : "PARTNERSHIP";
 
@@ -99,7 +105,7 @@ export default function EventModal({
     !!title.trim() &&
     !!description.trim() &&
     !!location.trim() &&
-    !!date &&
+    (!!recurringSchedule || !!date) &&
     !!mainCategory &&
     !!subcategory;
 
@@ -108,12 +114,15 @@ export default function EventModal({
     setError("");
     setLoading(true);
     try {
+      const resolvedDate = recurringSchedule
+        ? (date || new Date().toISOString().slice(0, 10))
+        : date;
       const payload: CreateEventPayload = {
         title: title.trim(),
         description: description.trim(),
         location: location.trim(),
-        date,
-        endDate: endDate || null,
+        date: resolvedDate,
+        endDate: recurringSchedule ? null : (endDate || null),
         time: time.trim() || undefined,
         tag: tag.trim() || undefined,
         color: color || undefined,
@@ -266,48 +275,63 @@ export default function EventModal({
                   />
                 </div>
 
-                {/* From Date + To Date */}
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className={labelCls}>
-                        From Date <span className="text-red-400">*</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        className={`${inputCls} dark:[color-scheme:dark] [color-scheme:light]`}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className={labelCls}>
-                        To Date <span className="text-muted-foreground/40 normal-case font-normal">(optional)</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        className={`${inputCls} dark:[color-scheme:dark] [color-scheme:light]`}
-                      />
+                {/* Date / Recurring Schedule */}
+                {recurringSchedule ? (
+                  <div className="space-y-1.5">
+                    <label className={labelCls}>Date / Schedule</label>
+                    <div className="flex items-center justify-between gap-3 bg-primary/10 border border-primary/25 rounded-xl px-4 py-3">
+                      <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+                        <Repeat className="w-4 h-4 text-primary shrink-0" />
+                        <span>{recurringSchedule.label}</span>
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border bg-primary/15 text-primary border-primary/30 shrink-0">
+                        Upcoming
+                      </span>
                     </div>
                   </div>
-                  {date && (
-                    <p className="text-[11px] text-muted-foreground flex items-center gap-2">
-                      <span>Automatic status from date:</span>
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
-                          derivedUpcoming
-                            ? "bg-primary/15 text-primary border-primary/30"
-                            : "bg-slate-500/15 text-slate-400 border-slate-500/25"
-                        }`}
-                      >
-                        {derivedUpcoming ? "Upcoming" : "Past"}
-                      </span>
-                    </p>
-                  )}
-                </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className={labelCls}>
+                          From Date <span className="text-red-400">*</span>
+                        </label>
+                        <input
+                          type="date"
+                          value={date}
+                          onChange={(e) => setDate(e.target.value)}
+                          className={`${inputCls} dark:[color-scheme:dark] [color-scheme:light]`}
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className={labelCls}>
+                          To Date <span className="text-muted-foreground/40 normal-case font-normal">(optional)</span>
+                        </label>
+                        <input
+                          type="date"
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          className={`${inputCls} dark:[color-scheme:dark] [color-scheme:light]`}
+                        />
+                      </div>
+                    </div>
+                    {date && (
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-2">
+                        <span>Automatic status from date:</span>
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border ${
+                            derivedUpcoming
+                              ? "bg-primary/15 text-primary border-primary/30"
+                              : "bg-slate-500/15 text-slate-400 border-slate-500/25"
+                          }`}
+                        >
+                          {derivedUpcoming ? "Upcoming" : "Past"}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {/* Time + Tag */}
                 <div className="grid grid-cols-2 gap-4">

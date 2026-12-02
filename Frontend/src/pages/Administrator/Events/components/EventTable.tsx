@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
-import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users } from "lucide-react";
+import { Pencil, Trash2, CalendarDays, UsersRound, Sparkles, Users, Repeat } from "lucide-react";
 import type { Event } from "@/api/events.service";
-import { isEventUpcoming } from "@/constants/ministryCategories";
+import { getRecurringSchedule, isEventUpcoming } from "@/constants/ministryCategories";
 
 interface Props {
   events: Event[];
@@ -50,6 +50,7 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
         <tbody>
           {events.map((event, i) => {
             const upcoming = isEventUpcoming(event);
+            const recurring = getRecurringSchedule(event);
             return (
               <motion.tr
                 key={event.id}
@@ -102,13 +103,22 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
 
                 {/* Date Range & Time */}
                 <td className="px-4 py-3.5 whitespace-nowrap">
-                  <p className="text-foreground/90 text-xs font-semibold">
-                    From: {formatDate(event.date)}
-                  </p>
-                  {event.endDate && (
-                    <p className="text-muted-foreground text-xs">
-                      To: {formatDate(event.endDate)}
+                  {recurring ? (
+                    <p className="text-primary text-xs font-semibold inline-flex items-center gap-1.5">
+                      <Repeat className="w-3.5 h-3.5 shrink-0" />
+                      <span>{recurring.label}</span>
                     </p>
+                  ) : (
+                    <>
+                      <p className="text-foreground/90 text-xs font-semibold">
+                        From: {formatDate(event.date)}
+                      </p>
+                      {event.endDate && (
+                        <p className="text-muted-foreground text-xs">
+                          To: {formatDate(event.endDate)}
+                        </p>
+                      )}
+                    </>
                   )}
                   {event.time && (
                     <p className="text-amber-400/90 text-[11px] mt-0.5 font-medium">Time: {event.time}</p>

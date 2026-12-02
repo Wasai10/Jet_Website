@@ -1,18 +1,11 @@
 const eventRepository = require("../repository/events.repository");
+const {
+  getRecurringSchedule,
+  isEventUpcoming,
+} = require("../constants/ministryCategories");
 
-const isEventUpcoming = (event) => {
-  const raw = event.endDate || event.date;
-  if (!raw) return false;
-  const end = new Date(raw);
-  if (Number.isNaN(end.getTime())) return false;
-  end.setHours(23, 59, 59, 999);
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  return end >= todayStart;
-};
-
-const deriveEventType = (date, endDate) => {
-  return isEventUpcoming({ date, endDate }) ? "UPCOMING" : "PAST";
+const deriveEventType = (event) => {
+  return isEventUpcoming(event) ? "UPCOMING" : "PAST";
 };
 
 const deriveOwnership = (mainCategory, fallbackOwnership) => {
@@ -59,9 +52,19 @@ const getEventById = async (id) => {
  * Create a new event.
  */
 const createEvent = async (eventData) => {
+  const isRecurring = Boolean(getRecurringSchedule(eventData.subcategory));
+  const normalizedDate = eventData.date || new Date().toISOString();
+  const normalizedEndDate = isRecurring ? null : (eventData.endDate || null);
+
   const normalized = {
     ...eventData,
-    type: deriveEventType(eventData.date, eventData.endDate),
+    date: normalizedDate,
+    endDate: normalizedEndDate,
+    type: deriveEventType({
+      date: normalizedDate,
+      endDate: normalizedEndDate,
+      subcategory: eventData.subcategory,
+    }),
     ownership: deriveOwnership(eventData.mainCategory, eventData.ownership),
   };
   return await eventRepository.create(normalized);
@@ -72,14 +75,27 @@ const createEvent = async (eventData) => {
  */
 const updateEvent = async (id, eventData) => {
   const existing = await getEventById(id);
+  const nextSubcategory =
+    eventData.subcategory !== undefined ? eventData.subcategory : existing.subcategory;
+  const isRecurring = Boolean(getRecurringSchedule(nextSubcategory));
   const nextDate = eventData.date !== undefined ? eventData.date : existing.date;
-  const nextEndDate = eventData.endDate !== undefined ? eventData.endDate : existing.endDate;
+  const nextEndDate = isRecurring
+    ? null
+    : eventData.endDate !== undefined
+      ? eventData.endDate
+      : existing.endDate;
   const nextMainCategory =
     eventData.mainCategory !== undefined ? eventData.mainCategory : existing.mainCategory;
 
   const normalized = {
     ...eventData,
-    type: deriveEventType(nextDate, nextEndDate),
+    date: nextDate,
+    endDate: nextEndDate,
+    type: deriveEventType({
+      date: nextDate,
+      endDate: nextEndDate,
+      subcategory: nextSubcategory,
+    }),
     ownership: deriveOwnership(nextMainCategory, eventData.ownership ?? existing.ownership),
   };
   return await eventRepository.update(id, normalized);

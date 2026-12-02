@@ -22,6 +22,25 @@ export const MINISTRY_CATEGORIES = [
   },
 ] as const;
 
+export interface RecurringSchedule {
+  label: string;
+  shortBadge: string;
+  subBadge: string;
+}
+
+export const RECURRING_SUBCATEGORY_SCHEDULES: Record<string, RecurringSchedule> = {
+  "Morning Devotion": {
+    label: "Recurrent on Mondays",
+    shortBadge: "MON",
+    subBadge: "EVERY MONDAY",
+  },
+  "Virtual Fellowship": {
+    label: "Once a month",
+    shortBadge: "1×",
+    subBadge: "ONCE A MONTH",
+  },
+};
+
 export type MainCategoryConfig = (typeof MINISTRY_CATEGORIES)[number];
 export type MainCategory = MainCategoryConfig["label"];
 export type Subcategory = MainCategoryConfig["subcategories"][number];
@@ -37,7 +56,23 @@ export function getSubcategoriesForMain(mainCategory?: string | null): readonly 
   return getCategoryConfig(mainCategory)?.subcategories ?? [];
 }
 
-export function isEventUpcoming(event: { date?: string | null; endDate?: string | null }): boolean {
+export function getRecurringSchedule(
+  eventOrSubcategory?: string | { subcategory?: string | null } | null
+): RecurringSchedule | null {
+  const sub =
+    typeof eventOrSubcategory === "string"
+      ? eventOrSubcategory
+      : eventOrSubcategory?.subcategory;
+  if (!sub) return null;
+  return RECURRING_SUBCATEGORY_SCHEDULES[sub] ?? null;
+}
+
+export function isEventUpcoming(event: {
+  date?: string | null;
+  endDate?: string | null;
+  subcategory?: string | null;
+}): boolean {
+  if (getRecurringSchedule(event)) return true;
   const raw = event.endDate || event.date;
   if (!raw) return false;
   const end = new Date(raw);

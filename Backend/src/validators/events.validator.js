@@ -6,6 +6,7 @@ const {
   VALID_MAIN_CATEGORIES,
   getSubcategoriesForMain,
   isValidCategoryPair,
+  getRecurringSchedule,
 } = require("../constants/ministryCategories");
 
 const VALID_TYPES = [
@@ -78,7 +79,15 @@ const validateEventCreate = (req, res, next) => {
     });
   }
 
-  if (!date || isNaN(Date.parse(date))) {
+  if (!validateCategoryFields(req, res)) return;
+
+  const isRecurring = Boolean(getRecurringSchedule(req.body.subcategory));
+  if (isRecurring) {
+    if (!date || isNaN(Date.parse(date))) {
+      req.body.date = new Date().toISOString();
+    }
+    req.body.endDate = null;
+  } else if (!date || isNaN(Date.parse(date))) {
     return res.status(400).json({
       error: "A valid date is required (e.g. YYYY-MM-DD or ISO string).",
     });
@@ -89,8 +98,6 @@ const validateEventCreate = (req, res, next) => {
       error: `Invalid type. Must be one of: ${VALID_TYPES.join(", ")}.`,
     });
   }
-
-  if (!validateCategoryFields(req, res)) return;
 
   next();
 };
@@ -116,7 +123,15 @@ const validateEventUpdate = (req, res, next) => {
     });
   }
 
-  if (date !== undefined && isNaN(Date.parse(date))) {
+  if (!validateCategoryFields(req, res)) return;
+
+  const isRecurring = Boolean(getRecurringSchedule(req.body.subcategory));
+  if (isRecurring) {
+    if (date !== undefined && (!date || isNaN(Date.parse(date)))) {
+      req.body.date = new Date().toISOString();
+    }
+    req.body.endDate = null;
+  } else if (date !== undefined && isNaN(Date.parse(date))) {
     return res.status(400).json({
       error: "Please provide a valid date.",
     });
@@ -127,8 +142,6 @@ const validateEventUpdate = (req, res, next) => {
       error: `Invalid type. Must be one of: ${VALID_TYPES.join(", ")}.`,
     });
   }
-
-  if (!validateCategoryFields(req, res)) return;
 
   next();
 };

@@ -6,7 +6,7 @@ import {
   CalendarX2, ChevronRight, ChevronDown, ChevronUp, Check, Star, Sparkles, Users
 } from 'lucide-react';
 import { eventsService } from '@/api/events.service';
-import { MINISTRY_CATEGORIES, getCategoryConfig, isEventUpcoming } from '@/constants/ministryCategories';
+import { MINISTRY_CATEGORIES, getCategoryConfig, getRecurringSchedule, isEventUpcoming } from '@/constants/ministryCategories';
 
 // ── Config ───────────────────────────────────────────────────────────────────
 
@@ -76,6 +76,8 @@ function getEventCover(event, index = 0) {
 }
 
 function formatDateRange(event) {
+  const recurring = getRecurringSchedule(event);
+  if (recurring) return recurring.label;
   const startStr = fmtDate(event.date);
   if (event.endDate) {
     const endStr = fmtDate(event.endDate);
@@ -148,6 +150,7 @@ function EventCard({ event, index }) {
   const isPast = !isEventUpcoming(event);
   const cfg = isPast ? TYPE.PAST : TYPE.UPCOMING;
   const cover = getEventCover(event, index);
+  const recurring = getRecurringSchedule(event);
   const { day, month, year } = parseDateParts(event.date);
   const isJet = checkIsJetEvent(event);
   const dateRangeText = formatDateRange(event);
@@ -169,13 +172,26 @@ function EventCard({ event, index }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
 
         {/* Date Overlay */}
-        <div className="absolute bottom-3 left-4 flex items-end gap-2">
-          <span className="text-4xl font-black text-white leading-none drop-shadow">{day}</span>
-          <div className="flex flex-col mb-0.5 drop-shadow">
-            <span className="text-xs font-extrabold leading-tight text-[#0096FF]">{month}</span>
-            <span className="text-white/60 text-[10px] leading-tight">{year}</span>
+        {recurring ? (
+          <div className="absolute bottom-3 left-4 flex items-end gap-2">
+            <span className="text-3xl font-black text-white leading-none drop-shadow">
+              {recurring.shortBadge}
+            </span>
+            <div className="flex flex-col mb-0.5 drop-shadow">
+              <span className="text-[11px] font-extrabold leading-tight text-[#0096FF]">
+                {recurring.subBadge}
+              </span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="absolute bottom-3 left-4 flex items-end gap-2">
+            <span className="text-4xl font-black text-white leading-none drop-shadow">{day}</span>
+            <div className="flex flex-col mb-0.5 drop-shadow">
+              <span className="text-xs font-extrabold leading-tight text-[#0096FF]">{month}</span>
+              <span className="text-white/60 text-[10px] leading-tight">{year}</span>
+            </div>
+          </div>
+        )}
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
