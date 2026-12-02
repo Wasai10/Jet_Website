@@ -1,6 +1,29 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Eye, Target, Users, Heart } from 'lucide-react'
+import { Eye, Target, Users, HeartHandshake, BookOpen, Globe } from 'lucide-react'
+
+const ministryHighlights = [
+    {
+        title: 'Hope & Restoration',
+        description: 'Finding hope, renewal and strength through Jesus Christ.',
+        icon: HeartHandshake,
+    },
+    {
+        title: 'The Word of God',
+        description: 'Growing in faith through biblical truth and teaching.',
+        icon: BookOpen,
+    },
+    {
+        title: 'Fellowship & Worship',
+        description: 'Building Christ-centred relationships and worshipping together.',
+        icon: Users,
+    },
+    {
+        title: 'Evangelism & Outreach',
+        description: "Sharing the Gospel and reaching communities with Christ's love.",
+        icon: Globe,
+    },
+]
 
 export default function About() {
     return (
@@ -123,134 +146,32 @@ export default function About() {
                     variants={{
                         visible: { transition: { staggerChildren: 0.15 } }
                     }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 max-w-6xl mx-auto"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 max-w-6xl mx-auto"
                 >
-                    {/* CARD 1 */}
-                    <motion.button
-                        variants={{
-                            hidden: { opacity: 0, y: 30 },
-                            visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                        }}
-                        className="flex items-center space-x-4 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 rounded-xl shadow-lg transition-all duration-300 hover:bg-foreground/10 hover:border-foreground/15 hover:scale-[1.02] hover:shadow-[0_8px_20px_rgba(0,150,255,0.06)] w-full text-left group"
-                    >
-                        {/* Icon Container */}
-                        <div className="w-10 h-10 rounded-full bg-foreground/5 border border-foreground/10 flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-[#0096FF]/10 group-hover:border-[#0096FF]/20 flex-shrink-0">
-                            <svg className="w-5 h-5 text-[#87CEEB] transition-colors duration-300 group-hover:text-[#0096FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M3 15c0-4.5 3.5-8 8-8m10 8c0-4.5-3.5-8-8-8m0 0v13m-2-13a4.5 4.5 0 0 0-4.5 4.5c0 3 4.5 6.5 4.5 6.5m2-11a4.5 4.5 0 0 1 4.5 4.5c0 3-4.5 6.5-4.5 6.5" />
-                            </svg>
-                        </div>
-                        {/* Text Info */}
-                        <div className="flex-grow min-w-0">
-                            <h4 className="text-[15px] font-bold text-foreground group-hover:text-[#87CEEB] transition-colors duration-300 leading-tight truncate">
-                                Our Community
-                            </h4>
-                            <p className="text-[11px] text-foreground/50 group-hover:text-foreground/70 transition-colors duration-300 leading-tight mt-0.5 truncate">
-                                Vibrant Faith Formation programs.
-                            </p>
-                        </div>
-                        {/* Compact Arrow */}
-                        <div className="w-6 h-6 rounded-full bg-[#0096FF]/10 text-[#87CEEB] flex items-center justify-center transition-all duration-300 group-hover:bg-[#0096FF] group-hover:text-white group-hover:scale-110 flex-shrink-0">
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                            </svg>
-                        </div>
-                    </motion.button>
-
-                    {/* CARD 2 */}
-                    <motion.button
-                        variants={{
-                            hidden: { opacity: 0, y: 30 },
-                            visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                        }}
-                        className="flex items-center space-x-4 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 rounded-xl shadow-lg transition-all duration-300 hover:bg-foreground/10 hover:border-foreground/15 hover:scale-[1.02] hover:shadow-[0_8px_20px_rgba(0,150,255,0.06)] w-full text-left group"
-                    >
-                        {/* Icon Container */}
-                        <div className="w-10 h-10 rounded-full bg-foreground/5 border border-foreground/10 flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-[#0096FF]/10 group-hover:border-[#0096FF]/20 flex-shrink-0">
-                            <svg className="w-5 h-5 text-[#87CEEB] transition-colors duration-300 group-hover:text-[#0096FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M12 5V11M9 8H15M12 14.5a3.5 3.5 0 0 1-3.5-3.5c0-2.5 3.5-5.5 3.5-5.5s3.5 3 3.5 5.5a3.5 3.5 0 0 1-3.5 3.5zM3 18c0-2 4-3 9-3s9 1 9 3v2H3v-2z" />
-                            </svg>
-                        </div>
-                        {/* Text Info */}
-                        <div className="flex-grow min-w-0">
-                            <h4 className="text-[15px] font-bold text-foreground group-hover:text-[#87CEEB] transition-colors duration-300 leading-tight truncate">
-                                Church Mission
-                            </h4>
-                            <p className="text-[11px] text-foreground/50 group-hover:text-foreground/70 transition-colors duration-300 leading-tight mt-0.5 truncate">
-                                Fundraisers & special activities.
-                            </p>
-                        </div>
-                        {/* Compact Arrow */}
-                        <div className="w-6 h-6 rounded-full bg-[#0096FF]/10 text-[#87CEEB] flex items-center justify-center transition-all duration-300 group-hover:bg-[#0096FF] group-hover:text-white group-hover:scale-110 flex-shrink-0">
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                            </svg>
-                        </div>
-                    </motion.button>
-
-                    {/* CARD 3 */}
-                    <motion.button
-                        variants={{
-                            hidden: { opacity: 0, y: 30 },
-                            visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                        }}
-                        className="flex items-center space-x-4 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 rounded-xl shadow-lg transition-all duration-300 hover:bg-foreground/10 hover:border-foreground/15 hover:scale-[1.02] hover:shadow-[0_8px_20px_rgba(0,150,255,0.06)] w-full text-left group"
-                    >
-                        {/* Icon Container */}
-                        <div className="w-10 h-10 rounded-full bg-foreground/5 border border-foreground/10 flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-[#0096FF]/10 group-hover:border-[#0096FF]/20 flex-shrink-0">
-                            <svg className="w-5 h-5 text-[#87CEEB] transition-colors duration-300 group-hover:text-[#0096FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M10 20h4M9 6c2-2 4-2 6 0l-2 14h-2L9 6zm3-4v2" />
-                            </svg>
-                        </div>
-                        {/* Text Info */}
-                        <div className="flex-grow min-w-0">
-                            <h4 className="text-[15px] font-bold text-foreground group-hover:text-[#87CEEB] transition-colors duration-300 leading-tight truncate">
-                                Weekly Events
-                            </h4>
-                            <p className="text-[11px] text-foreground/50 group-hover:text-foreground/70 transition-colors duration-300 leading-tight mt-0.5 truncate">
-                                Opportunities for all age groups.
-                            </p>
-                        </div>
-                        {/* Compact Arrow */}
-                        <div className="w-6 h-6 rounded-full bg-[#0096FF]/10 text-[#87CEEB] flex items-center justify-center transition-all duration-300 group-hover:bg-[#0096FF] group-hover:text-white group-hover:scale-110 flex-shrink-0">
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                            </svg>
-                        </div>
-                    </motion.button>
-
-                    {/* CARD 4 */}
-                    <motion.button
-                        variants={{
-                            hidden: { opacity: 0, y: 30 },
-                            visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-                        }}
-                        className="flex items-center space-x-4 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 rounded-xl shadow-lg transition-all duration-300 hover:bg-foreground/10 hover:border-foreground/15 hover:scale-[1.02] hover:shadow-[0_8px_20px_rgba(0,150,255,0.06)] w-full text-left group"
-                    >
-                        {/* Icon Container */}
-                        <div className="w-10 h-10 rounded-full bg-foreground/5 border border-foreground/10 flex items-center justify-center transition-all duration-300 group-hover:scale-105 group-hover:bg-[#0096FF]/10 group-hover:border-[#0096FF]/20 flex-shrink-0">
-                            <svg className="w-5 h-5 text-[#87CEEB] transition-colors duration-300 group-hover:text-[#0096FF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="12" cy="7" r="4" />
-                                <path d="M5 21a7 7 0 0 1 14 0" />
-                                <path d="M12 11v6" />
-                                <path d="M9 14h6" />
-                            </svg>
-                        </div>
-                        {/* Text Info */}
-                        <div className="flex-grow min-w-0">
-                            <h4 className="text-[15px] font-bold text-foreground group-hover:text-[#87CEEB] transition-colors duration-300 leading-tight truncate">
-                                Support Networks
-                            </h4>
-                            <p className="text-[11px] text-foreground/50 group-hover:text-foreground/70 transition-colors duration-300 leading-tight mt-0.5 truncate">
-                                Care & support systems for all.
-                            </p>
-                        </div>
-                        {/* Compact Arrow */}
-                        <div className="w-6 h-6 rounded-full bg-[#0096FF]/10 text-[#87CEEB] flex items-center justify-center transition-all duration-300 group-hover:bg-[#0096FF] group-hover:text-white group-hover:scale-110 flex-shrink-0">
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-                            </svg>
-                        </div>
-                    </motion.button>
+                    {ministryHighlights.map(({ title, description, icon: Icon }) => (
+                        <motion.div
+                            key={title}
+                            variants={{
+                                hidden: { opacity: 0, y: 30 },
+                                visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
+                            }}
+                            className="flex items-start gap-3.5 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-4 sm:p-5 rounded-xl shadow-lg w-full text-left cursor-default select-text"
+                        >
+                            {/* Icon Container */}
+                            <div className="w-10 h-10 rounded-full bg-[#0096FF]/10 border border-[#0096FF]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <Icon className="w-5 h-5 text-[#0096FF] dark:text-[#87CEEB]" aria-hidden="true" />
+                            </div>
+                            {/* Text Info */}
+                            <div className="flex-grow min-w-0">
+                                <h4 className="text-[15px] font-bold text-foreground leading-snug">
+                                    {title}
+                                </h4>
+                                <p className="text-xs sm:text-[13px] text-foreground/70 leading-relaxed mt-1">
+                                    {description}
+                                </p>
+                            </div>
+                        </motion.div>
+                    ))}
                 </motion.div>
             </div>
         </section>
