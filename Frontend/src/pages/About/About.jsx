@@ -22,16 +22,16 @@ export default function About() {
         <div className="bg-background text-foreground min-h-screen pb-20 overflow-x-hidden">
 
             {/* 1. Hero */}
-            <section className="relative min-h-[55vh] md:min-h-[85vh] py-16 md:py-24 flex items-center justify-center overflow-hidden">
+            <section className="relative md:min-h-[85vh] py-14 md:py-24 flex items-center justify-center overflow-hidden bg-[#00111F]">
                 <img
                     src="https://res.cloudinary.com/dxeuvtxys/image/upload/v1790668559/Background_photo_nzwy4a.jpg"
                     alt="JET Ministries — our roots"
-                    className="absolute inset-0 w-full h-full object-cover object-top"
+                    className="hidden md:block absolute inset-0 w-full h-full object-cover object-top"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/30" />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/40" />
+                <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-black/30" />
+                <div className="hidden md:block absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/40" />
 
-                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full pt-10 md:pt-0">
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -65,10 +65,10 @@ export default function About() {
                         whileInView="visible"
                         viewport={{ once: true }}
                         variants={fadeUp}
-                        className="relative flex flex-col md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible min-h-[260px]"
+                        className="relative flex flex-col items-center md:block bg-[#2563EB] rounded-2xl sm:rounded-3xl overflow-hidden md:overflow-visible p-6 sm:p-10 md:p-0 md:min-h-[280px]"
                     >
                         {/* Text — appears first on mobile, left side on desktop */}
-                        <div className="relative z-10 p-6 sm:p-10 md:p-14 md:max-w-[58%] space-y-3 sm:space-y-4 text-center md:text-left">
+                        <div className="relative z-10 md:p-14 md:max-w-[58%] space-y-3 sm:space-y-4 text-center md:text-left">
                             <p className="text-white/70 text-xs font-bold uppercase tracking-[0.2em]">Leadership</p>
                             <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
                                 Meet Our Founder
@@ -82,12 +82,12 @@ export default function About() {
                             </p>
                         </div>
 
-                        {/* Mobile Founder Image — stacked below text, fits cleanly inside card */}
-                        <div className="flex md:hidden justify-center px-6 pt-2">
+                        {/* Mobile Founder Image — sits directly below text as a clean circular portrait */}
+                        <div className="mt-8 md:hidden flex justify-center">
                             <img
-                                src="https://res.cloudinary.com/dxeuvtxys/image/upload/e_background_removal/f_png/v1791274966/Mr_Abacy_an0dpz.jpg"
+                                src="https://res.cloudinary.com/dxeuvtxys/image/upload/c_fill,g_face,w_512,h_512/v1791274966/Mr_Abacy_an0dpz.jpg"
                                 alt="Mr Abacy Young - Founder"
-                                className="w-full max-w-sm mx-auto h-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.35)]"
+                                className="w-56 h-56 sm:w-64 sm:h-64 rounded-full object-cover shadow-lg border-4 border-white/25"
                             />
                         </div>
 
