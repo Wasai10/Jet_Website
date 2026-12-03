@@ -18,6 +18,7 @@ export const MINISTRY_CATEGORIES = [
       "Vision Summit",
       "SGK – Stellar Generation Kenya",
       "Abacy Feed a Widow Initiative",
+      "Kwetu Home of Peace",
     ],
   },
 ] as const;
