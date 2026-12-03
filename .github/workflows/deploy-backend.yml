@@ -60,4 +60,13 @@ jobs:
             npx prisma generate
             npx prisma migrate deploy
             pm2 restart jet-backend --update-env
+
+            # Ensure Nginx allows gallery/HEIC uploads up to 25MB
+            if [ -d /etc/nginx/conf.d ] && [ -w /etc/nginx/conf.d ]; then
+              printf "client_max_body_size 25M;\n" > /etc/nginx/conf.d/jet-upload-limit.conf
+              nginx -t && systemctl reload nginx || true
+            elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+              printf "client_max_body_size 25M;\n" | sudo tee /etc/nginx/conf.d/jet-upload-limit.conf >/dev/null
+              sudo nginx -t && sudo systemctl reload nginx || true
+            fi
           '

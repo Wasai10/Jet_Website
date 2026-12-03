@@ -40,7 +40,7 @@ export function isSupportedGalleryImage(file: File): boolean {
   return false;
 }
 
-async function optimizeGalleryImage(file: File): Promise<File> {
+async function optimizeGalleryImage(file: File, targetBytes = TARGET_UPLOAD_BYTES): Promise<File> {
   // HEIC/HEIF files are validated and converted to high-quality JPEG on the backend.
   // Skip browser createImageBitmap decoding, which fails in Chrome/Firefox/Edge.
   if (isHeicFile(file)) {
@@ -50,7 +50,7 @@ async function optimizeGalleryImage(file: File): Promise<File> {
     return file;
   }
 
-  if (file.size <= TARGET_UPLOAD_BYTES) return file;
+  if (file.size <= targetBytes) return file;
 
   if (["image/gif", "image/svg+xml"].includes(file.type)) {
     throw new Error("This image is too large to upload as-is. Please convert it to JPG, PNG, or WebP first.");
@@ -82,7 +82,7 @@ async function optimizeGalleryImage(file: File): Promise<File> {
         const blob = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob(resolve, "image/webp", quality)
         );
-        if (blob && blob.size <= TARGET_UPLOAD_BYTES) {
+        if (blob && blob.size <= targetBytes) {
           const optimized = new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), {
             type: "image/webp",
             lastModified: file.lastModified,
@@ -202,18 +202,41 @@ export const galleryService = {
   },
 
   async upload(file: File, metadata: UploadPhotoMetadata): Promise<Photo> {
-    const uploadFile = await optimizeGalleryImage(file);
-    const form = new FormData();
-    form.append("image", uploadFile);
-    form.append("title", metadata.title);
-    form.append("alt", metadata.alt);
-    if (metadata.category) form.append("category", metadata.category);
-    if (metadata.subcategory) form.append("subcategory", metadata.subcategory);
-    if (metadata.featured !== undefined) form.append("featured", String(metadata.featured));
+    const buildForm = (f: File) => {
+      const form = new FormData();
+      form.append("image", f);
+      form.append("title", metadata.title);
+      form.append("alt", metadata.alt);
+      if (metadata.category) form.append("category", metadata.category);
+      if (metadata.subcategory) form.append("subcategory", metadata.subcategory);
+      if (metadata.featured !== undefined) form.append("featured", String(metadata.featured));
+      return form;
+    };
 
-    const res = await fetchWithAuth(`${BASE_URL}/gallery`, { method: "POST", body: form });
+    const uploadFile = await optimizeGalleryImage(file);
+    let res = await fetchWithAuth(`${BASE_URL}/gallery`, {
+      method: "POST",
+      body: buildForm(uploadFile),
+    });
+
+    // If a proxy still rejects with 413 for a standard image, retry once compressed under 900 KB
+    if (res.status === 413 && !isHeicFile(file)) {
+      const compactFile = await optimizeGalleryImage(file, 900 * 1024);
+      res = await fetchWithAuth(`${BASE_URL}/gallery`, {
+        method: "POST",
+        body: buildForm(compactFile),
+      });
+    }
+
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data as { error?: string }).error ?? `Upload failed: ${res.status}`);
+    if (!res.ok) {
+      if (res.status === 413) {
+        throw new Error(
+          `File "${file.name}" is larger than the server's maximum upload size (HTTP 413). Please ensure Nginx client_max_body_size is set to at least 25M.`
+        );
+      }
+      throw new Error((data as { error?: string }).error ?? `Upload failed: ${res.status}`);
+    }
     return (data as { photo: Photo }).photo;
   },
 
