@@ -6,8 +6,12 @@ import {
   type PhotoCategory,
   type UploadPhotoMetadata,
   type UpdatePhotoPayload,
+  ACCEPTED_GALLERY_FILE_TYPES,
+  MAX_GALLERY_UPLOAD_BYTES,
   GALLERY_STRUCTURE,
   MAIN_CATEGORIES,
+  isHeicFile,
+  isSupportedGalleryImage,
 } from "@/api/gallery.service";
 
 export interface UploadItem {
@@ -50,6 +54,7 @@ export default function PhotoModal({
 
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [failedPreviews, setFailedPreviews] = useState<Record<number, boolean>>({});
   const [dragging, setDragging] = useState(false);
   const [title, setTitle] = useState("");
   const [alt, setAlt] = useState("");
@@ -71,6 +76,7 @@ export default function PhotoModal({
     previews.forEach((p) => URL.revokeObjectURL(p));
     setFiles([]);
     setPreviews([]);
+    setFailedPreviews({});
     setDragging(false);
     setTitle(photo?.title ?? "");
     setAlt(photo?.alt ?? "");
@@ -108,20 +114,35 @@ export default function PhotoModal({
   };
 
   const addFiles = (incoming: File[]) => {
-    const images = incoming.filter((f) => f.type.startsWith("image/"));
-    const skipped = incoming.length - images.length;
-    if (skipped > 0) setError(`${skipped} file(s) skipped — only images are allowed.`);
-    else setError("");
-    if (images.length === 0) return;
+    const supported = incoming.filter((f) => isSupportedGalleryImage(f));
+    const unsupportedCount = incoming.length - supported.length;
+    const validSized = supported.filter(
+      (f) => !isHeicFile(f) || f.size <= MAX_GALLERY_UPLOAD_BYTES
+    );
+    const oversizedCount = supported.length - validSized.length;
 
-    setFiles((prev) => [...prev, ...images]);
-    setPreviews((prev) => [...prev, ...images.map((f) => URL.createObjectURL(f))]);
+    const warnings: string[] = [];
+    if (unsupportedCount > 0) {
+      warnings.push(
+        `${unsupportedCount} file(s) skipped — supported formats are JPG, PNG, WEBP, HEIC, and HEIF.`
+      );
+    }
+    if (oversizedCount > 0) {
+      warnings.push(`${oversizedCount} HEIC/HEIF file(s) skipped — maximum size is 20 MB.`);
+    }
+    setError(warnings.join(" "));
+
+    if (validSized.length === 0) return;
+
+    setFiles((prev) => [...prev, ...validSized]);
+    setPreviews((prev) => [...prev, ...validSized.map((f) => URL.createObjectURL(f))]);
   };
 
   const removeFile = (i: number) => {
     URL.revokeObjectURL(previews[i]);
     setFiles((prev) => prev.filter((_, idx) => idx !== i));
     setPreviews((prev) => prev.filter((_, idx) => idx !== i));
+    setFailedPreviews({});
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -240,7 +261,7 @@ export default function PhotoModal({
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept={ACCEPTED_GALLERY_FILE_TYPES}
                       multiple
                       className="hidden"
                       onChange={handleFileChange}
@@ -269,7 +290,7 @@ export default function PhotoModal({
                               <span className="text-primary">browse files</span>
                             </p>
                             <p className="text-muted-foreground/50 text-xs mt-1">
-                              PNG, JPG, WEBP — large photos are optimized automatically · multiple allowed
+                              JPG, PNG, WEBP, HEIC, HEIF — HEIC/HEIF converted to JPEG automatically · multiple allowed
                             </p>
                           </div>
                         </div>
@@ -285,25 +306,49 @@ export default function PhotoModal({
                         }`}
                       >
                         <div className="grid grid-cols-4 gap-2">
-                          {previews.slice(0, 7).map((src, i) => (
-                            <div
-                              key={i}
-                              className="relative aspect-square rounded-xl overflow-hidden group/thumb border border-border"
-                            >
-                              <img
-                                src={src}
-                                alt={`Preview ${i + 1}`}
-                                className="w-full h-full object-cover"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => removeFile(i)}
-                                className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity cursor-pointer"
+                          {previews.slice(0, 7).map((src, i) => {
+                            const file = files[i];
+                            const heic = file ? isHeicFile(file) : false;
+                            const showFallback = failedPreviews[i];
+                            return (
+                              <div
+                                key={i}
+                                className="relative aspect-square rounded-xl overflow-hidden group/thumb border border-border bg-input"
                               >
-                                <X className="w-2.5 h-2.5" />
-                              </button>
-                            </div>
-                          ))}
+                                {showFallback ? (
+                                  <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center gap-1 bg-primary/10">
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/20 text-primary">
+                                      {heic ? "HEIC → JPG" : "IMAGE"}
+                                    </span>
+                                    <span className="text-[9px] text-muted-foreground truncate w-full px-1">
+                                      {file?.name}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <img
+                                    src={src}
+                                    alt={`Preview ${i + 1}`}
+                                    className="w-full h-full object-cover"
+                                    onError={() =>
+                                      setFailedPreviews((prev) => ({ ...prev, [i]: true }))
+                                    }
+                                  />
+                                )}
+                                {heic && !showFallback && (
+                                  <span className="absolute bottom-1 left-1 text-[8px] font-bold uppercase px-1.5 py-0.5 rounded bg-black/70 text-white">
+                                    HEIC
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => removeFile(i)}
+                                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity cursor-pointer"
+                                >
+                                  <X className="w-2.5 h-2.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
 
                           {files.length > 7 && (
                             <div className="aspect-square rounded-xl border border-border bg-card flex items-center justify-center">
@@ -497,7 +542,11 @@ export default function PhotoModal({
                   {loading ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Uploading{files.length > 1 ? ` ${files.length} photos` : ""}…</span>
+                      <span>
+                        {files.some(isHeicFile)
+                          ? `Converting & uploading${files.length > 1 ? ` ${files.length} photos` : ""}…`
+                          : `Uploading${files.length > 1 ? ` ${files.length} photos` : ""}…`}
+                      </span>
                     </>
                   ) : isCreate ? (
                     <>

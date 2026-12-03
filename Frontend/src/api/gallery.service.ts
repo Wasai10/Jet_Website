@@ -2,10 +2,54 @@ import { request, tokenStore, authService } from "./auth.service";
 import { MINISTRY_CATEGORIES } from "@/constants/ministryCategories";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
+export const MAX_GALLERY_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const TARGET_UPLOAD_BYTES = 9 * 1024 * 1024;
 
+const HEIC_MIME_TYPES = new Set([
+  "image/heic",
+  "image/heif",
+  "image/heic-sequence",
+  "image/heif-sequence",
+]);
+
+const STANDARD_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+
+export const ACCEPTED_GALLERY_FILE_TYPES =
+  ".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif,image/heic-sequence,image/heif-sequence";
+
+export function isHeicFile(file: File): boolean {
+  const mime = (file.type || "").toLowerCase().trim();
+  if (HEIC_MIME_TYPES.has(mime)) return true;
+  return /\.(heic|heif)$/i.test(file.name || "");
+}
+
+export function isSupportedGalleryImage(file: File): boolean {
+  const mime = (file.type || "").toLowerCase().trim();
+  if (STANDARD_IMAGE_MIME_TYPES.has(mime) || HEIC_MIME_TYPES.has(mime)) {
+    return true;
+  }
+  if (mime === "" || mime === "application/octet-stream") {
+    return /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
+  }
+  return false;
+}
+
 async function optimizeGalleryImage(file: File): Promise<File> {
+  // HEIC/HEIF files are validated and converted to high-quality JPEG on the backend.
+  // Skip browser createImageBitmap decoding, which fails in Chrome/Firefox/Edge.
+  if (isHeicFile(file)) {
+    if (file.size > MAX_GALLERY_UPLOAD_BYTES) {
+      throw new Error("HEIC/HEIF image is too large. Maximum allowed size is 20 MB.");
+    }
+    return file;
+  }
+
   if (file.size <= TARGET_UPLOAD_BYTES) return file;
 
   if (["image/gif", "image/svg+xml"].includes(file.type)) {
