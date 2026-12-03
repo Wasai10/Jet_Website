@@ -7,20 +7,19 @@ import {
 import { motion, AnimatePresence } from 'framer-motion'
 import { galleryService } from '@/api/gallery.service'
 import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories'
+import { buildGalleryAlbums, getCleanPhotoCaption } from '@/lib/galleryAlbums'
 
 const PREVIEW_LIMIT = 4
 
 // ── Skeleton ──────────────────────────────────────────────────────────────────
 
-const SKELETON_HEIGHTS = ['h-40 sm:h-52', 'h-48 sm:h-64', 'h-36 sm:h-48', 'h-52 sm:h-72', 'h-44 sm:h-56', 'h-48 sm:h-60']
-
 function SkeletonGrid() {
   return (
-    <div className="columns-2 sm:columns-2 lg:columns-3 gap-2.5 space-y-2.5 sm:gap-4 sm:space-y-4">
-      {SKELETON_HEIGHTS.map((h, i) => (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className={`break-inside-avoid rounded-xl sm:rounded-2xl ${h} bg-foreground/8 animate-pulse border border-foreground/5`}
+          className="rounded-xl sm:rounded-2xl aspect-[4/3] bg-foreground/8 animate-pulse border border-foreground/5"
         />
       ))}
     </div>
@@ -57,7 +56,7 @@ function EmptyState({ isFiltered, onReset }) {
         </p>
         <p className="text-muted-foreground text-xs sm:text-sm max-w-xs leading-relaxed">
           {isFiltered
-            ? 'Try a different category, or view all gallery photos.'
+            ? 'Try a different category, or view all gallery categories.'
             : 'Beautiful moments are being captured — check back soon.'}
         </p>
       </div>
@@ -67,7 +66,7 @@ function EmptyState({ isFiltered, onReset }) {
           onClick={onReset}
           className="inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 cursor-pointer"
         >
-          View all photos
+          View all categories
         </button>
       )}
     </motion.div>
@@ -152,8 +151,9 @@ export default function Gallery() {
     })
   }, [photos, selectedMain, selectedSub])
 
+  const isAlbumView = !selectedSub
+  const albums = useMemo(() => buildGalleryAlbums(filtered), [filtered])
   const previewPhotos = filtered.slice(0, PREVIEW_LIMIT)
-  const totalCount = filtered.length
 
   const activeCategoryConfig = getCategoryConfig(selectedMain)
   const breadcrumbParts = []
@@ -161,7 +161,7 @@ export default function Gallery() {
     breadcrumbParts.push(selectedMain)
     breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel)
   } else {
-    breadcrumbParts.push('All photos')
+    breadcrumbParts.push('All categories')
   }
 
   const openLightbox = (index) => setLightboxIndex(index)
@@ -232,7 +232,11 @@ export default function Gallery() {
           <div className="flex items-center space-x-1.5 sm:space-x-2 bg-foreground/5 border border-foreground/10 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 self-start md:self-auto shrink-0 shadow-xs">
             <Images className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-secondary" />
             <span className="text-[11px] sm:text-xs text-muted-foreground font-medium">
-              {loading ? '—' : `${previewPhotos.length}${totalCount > PREVIEW_LIMIT ? `/${totalCount}` : ''} photo${previewPhotos.length !== 1 ? 's' : ''}`}
+              {loading
+                ? '—'
+                : isAlbumView
+                  ? `${albums.length} ${albums.length === 1 ? 'category' : 'categories'}`
+                  : `${filtered.length} ${filtered.length === 1 ? 'photo' : 'photos'}`}
             </span>
           </div>
         </div>
@@ -354,12 +358,69 @@ export default function Gallery() {
         {loading && <SkeletonGrid />}
 
         {/* ── Empty ── */}
-        {!loading && previewPhotos.length === 0 && (
+        {!loading && filtered.length === 0 && (
           <EmptyState isFiltered={selectedMain !== null} onReset={handleResetAll} />
         )}
 
-        {/* ── Masonry grid (2 columns on mobile) ── */}
-        {!loading && previewPhotos.length > 0 && (
+        {/* ── Category Cover Cards (One photo per category -> clicks to that category on /gallery) ── */}
+        {!loading && filtered.length > 0 && isAlbumView && (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`home-albums-${selectedMain ?? 'all'}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
+            >
+              {albums.map((album) => {
+                const params = new URLSearchParams()
+                params.set('category', album.mainCategory)
+                if (album.subcategory) params.set('subcategory', album.subcategory)
+                return (
+                  <Link
+                    key={album.key}
+                    to={`/gallery?${params.toString()}`}
+                    className="group relative rounded-2xl overflow-hidden border border-border hover:border-primary/50 bg-card shadow-md hover:shadow-2xl hover:shadow-primary/15 transition-all duration-300 block"
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
+                      <img
+                        src={album.coverPhoto.url}
+                        alt={album.displayName}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/15" />
+
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                        <span className="text-[9px] sm:text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full bg-primary/90 text-white shadow-sm">
+                          {album.mainCategory}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/65 text-white backdrop-blur-xs border border-white/15">
+                          <Images className="w-3 h-3 text-primary" />
+                          {album.count} {album.count === 1 ? 'photo' : 'photos'}
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-5">
+                        <h3 className="text-base sm:text-lg font-black text-white leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                          {album.displayName}
+                        </h3>
+                        <p className="text-white/75 text-xs font-semibold mt-1 inline-flex items-center gap-1">
+                          <span>View photos</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })}
+            </motion.div>
+          </AnimatePresence>
+        )}
+
+        {/* ── Specific Subcategory Preview Grid (No PC filenames, undistorted aspect ratio) ── */}
+        {!loading && previewPhotos.length > 0 && !isAlbumView && (
           <AnimatePresence mode="wait">
             <motion.div
               key={`${selectedMain ?? 'all'}-${selectedSub ?? 'all'}`}
@@ -369,42 +430,44 @@ export default function Gallery() {
               transition={{ duration: 0.25 }}
               className="columns-2 sm:columns-2 lg:columns-3 gap-2.5 space-y-2.5 sm:gap-4 sm:space-y-4"
             >
-              {previewPhotos.map((photo, index) => (
-                <div
-                  key={photo.id}
-                  className="break-inside-avoid relative rounded-xl sm:rounded-2xl overflow-hidden group cursor-pointer border border-foreground/10 hover:border-foreground/20 transition-all duration-300 shadow-sm sm:shadow-lg hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] bg-card active:scale-[0.98] touch-manipulation"
-                  onClick={() => openLightbox(index)}
-                >
-                  <img
-                    src={photo.url}
-                    alt={photo.alt}
-                    className="w-full h-32 sm:h-44 md:h-52 object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
+              {previewPhotos.map((photo, index) => {
+                const cleanCaption = getCleanPhotoCaption(photo)
+                return (
+                  <div
+                    key={photo.id}
+                    className="break-inside-avoid relative rounded-xl sm:rounded-2xl overflow-hidden group cursor-pointer border border-foreground/10 hover:border-foreground/20 transition-all duration-300 shadow-sm sm:shadow-lg hover:shadow-[0_12px_40px_rgba(0,0,0,0.18)] bg-card active:scale-[0.98] touch-manipulation"
+                    onClick={() => openLightbox(index)}
+                  >
+                    <img
+                      src={photo.url}
+                      alt={cleanCaption || photo.subcategory || photo.category}
+                      className="w-full h-auto block transition-transform duration-500 group-hover:scale-103"
+                      loading="lazy"
+                    />
 
-                  {/* Caption & Gradient: readable on mobile, hover-enhanced on desktop */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent sm:opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-2.5 sm:p-5 pointer-events-none">
-                    <div className="sm:translate-y-2 sm:group-hover:translate-y-0 transition-transform duration-300">
-                      <span className="text-[8px] sm:text-[9px] uppercase tracking-widest font-bold text-secondary mb-0.5 sm:mb-1 block">
-                        {photo.subcategory || photo.category}
-                      </span>
-                      <h4 className="text-xs sm:text-sm font-bold text-white leading-tight line-clamp-1 sm:line-clamp-2">
-                        {photo.title}
-                      </h4>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-2.5 sm:p-5 pointer-events-none">
+                      <div className="translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+                        <span className="text-[8px] sm:text-[9px] uppercase tracking-widest font-bold text-secondary block">
+                          {photo.subcategory || photo.category}
+                        </span>
+                        {cleanCaption && (
+                          <p className="text-white/90 text-[10px] sm:text-xs mt-1 line-clamp-2">
+                            {cleanCaption}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-black/60 backdrop-blur-xs text-white text-[8px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
+                      {photo.subcategory || photo.category}
+                    </div>
+
+                    <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/40 backdrop-blur-xs border border-white/10 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100">
+                      <ZoomIn className="w-3.5 h-3.5 text-white" />
                     </div>
                   </div>
-
-                  {/* Category Pill Top-Left */}
-                  <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-black/60 backdrop-blur-xs text-white text-[8px] sm:text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/10 pointer-events-none">
-                    {photo.subcategory || photo.category}
-                  </div>
-
-                  {/* Zoom icon on desktop */}
-                  <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/40 backdrop-blur-xs border border-white/10 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100">
-                    <ZoomIn className="w-3.5 h-3.5 text-white" />
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </motion.div>
           </AnimatePresence>
         )}
@@ -423,7 +486,7 @@ export default function Gallery() {
 
       {/* ── Lightbox with Mobile Swipe ── */}
       <AnimatePresence>
-        {lightboxIndex !== null && (
+        {lightboxIndex !== null && previewPhotos[lightboxIndex] && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -461,15 +524,15 @@ export default function Gallery() {
             >
               <img
                 src={previewPhotos[lightboxIndex]?.url}
-                alt={previewPhotos[lightboxIndex]?.alt}
+                alt={previewPhotos[lightboxIndex]?.subcategory || previewPhotos[lightboxIndex]?.category}
                 className="w-full max-h-[66vh] sm:max-h-[80vh] object-contain bg-black"
               />
               <div className="bg-gradient-to-t from-black via-black/90 to-transparent px-4 py-3 sm:px-6 sm:py-4 border-t border-white/10">
                 <span className="text-[9px] sm:text-[10px] uppercase tracking-widest text-primary font-bold">
-                  {previewPhotos[lightboxIndex]?.category} {previewPhotos[lightboxIndex]?.subcategory ? `· ${previewPhotos[lightboxIndex]?.subcategory}` : ''}
+                  {previewPhotos[lightboxIndex]?.category}
                 </span>
                 <h4 className="text-white font-bold text-sm sm:text-base mt-0.5 leading-snug truncate">
-                  {previewPhotos[lightboxIndex]?.title}
+                  {previewPhotos[lightboxIndex]?.subcategory || previewPhotos[lightboxIndex]?.category}
                 </h4>
               </div>
             </motion.div>

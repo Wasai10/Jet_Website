@@ -1,35 +1,26 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  X, ZoomIn, ChevronLeft, ChevronRight, ImageOff,
-  Search, ChevronDown, ChevronUp, Check, LayoutGrid, Square
+  X, ZoomIn, ChevronLeft, ChevronRight, ImageOff, Images,
+  Search, ChevronDown, ChevronUp, Check, LayoutGrid, Square, ArrowLeft, ArrowRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { galleryService } from '@/api/gallery.service';
 import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
+import { buildGalleryAlbums, getCleanPhotoCaption } from '@/lib/galleryAlbums';
 
 // ── Skeletons ─────────────────────────────────────────────────────────────────
 
-const SKELETON_HEIGHTS = [
-  'h-40 sm:h-52',
-  'h-48 sm:h-64',
-  'h-36 sm:h-48',
-  'h-52 sm:h-72',
-  'h-44 sm:h-56',
-  'h-48 sm:h-60',
-];
-
-function SkeletonGrid({ columns = 2 }) {
+function SkeletonAlbums() {
   return (
-    <div
-      className={`${
-        columns === 1 ? 'columns-1' : 'columns-2'
-      } sm:columns-2 lg:columns-3 gap-2.5 space-y-2.5 sm:gap-4 sm:space-y-4 lg:gap-5 lg:space-y-5`}
-    >
-      {SKELETON_HEIGHTS.map((h, i) => (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {[0, 1, 2].map((i) => (
         <div
           key={i}
-          className={`break-inside-avoid rounded-xl sm:rounded-2xl ${h} bg-foreground/8 animate-pulse border border-foreground/5`}
-        />
+          className="rounded-2xl overflow-hidden border border-foreground/5 bg-card animate-pulse"
+        >
+          <div className="aspect-[4/3] bg-foreground/8" />
+        </div>
       ))}
     </div>
   );
@@ -49,7 +40,7 @@ function EmptyState({ isFiltered, onReset }) {
         </p>
         <p className="text-muted-foreground text-sm max-w-xs">
           {isFiltered
-            ? 'Try a different category or search term, or view all gallery photos.'
+            ? 'Try a different category or search term, or view all gallery categories.'
             : 'Beautiful moments are being captured — stay tuned.'}
         </p>
       </div>
@@ -59,7 +50,7 @@ function EmptyState({ isFiltered, onReset }) {
           onClick={onReset}
           className="inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20 cursor-pointer"
         >
-          View all photos
+          View all categories
         </button>
       )}
     </div>
@@ -69,13 +60,14 @@ function EmptyState({ isFiltered, onReset }) {
 // ── Main Page Component ───────────────────────────────────────────────────────
 
 export default function Gallery() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Two-level category state (mirrors Events page)
-  const [selectedMain, setSelectedMain] = useState(null);
-  const [selectedSub, setSelectedSub] = useState(null);
+  // Two-level category state (mirrors Events page, synced with URL params)
+  const [selectedMain, setSelectedMain] = useState(() => searchParams.get('category') || null);
+  const [selectedSub, setSelectedSub] = useState(() => searchParams.get('subcategory') || null);
   const [openMenu, setOpenMenu] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -85,6 +77,26 @@ export default function Gallery() {
   const triggerRefs = useRef({});
   const touchStartX = useRef(null);
   const touchEndX = useRef(null);
+
+  // Sync if URL query params change (e.g., clicking a category card from Homepage Gallery)
+  useEffect(() => {
+    const paramCat = searchParams.get('category') || null;
+    const paramSub = searchParams.get('subcategory') || null;
+    setSelectedMain(paramCat);
+    setSelectedSub(paramSub);
+  }, [searchParams]);
+
+  const updateSelection = (mainLabel, subLabel) => {
+    setSelectedMain(mainLabel);
+    setSelectedSub(subLabel);
+    setOpenMenu(null);
+    setLightboxIndex(null);
+
+    const next = new URLSearchParams();
+    if (mainLabel) next.set('category', mainLabel);
+    if (subLabel) next.set('subcategory', subLabel);
+    setSearchParams(next, { replace: true });
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -134,18 +146,15 @@ export default function Gallery() {
   };
 
   const handleSelectCategory = (mainLabel, subLabel) => {
-    setSelectedMain(mainLabel);
-    setSelectedSub(subLabel);
-    setOpenMenu(null);
+    updateSelection(mainLabel, subLabel);
   };
 
   const handleResetAll = () => {
-    setSelectedMain(null);
-    setSelectedSub(null);
     setSearchQuery('');
-    setOpenMenu(null);
+    updateSelection(null, null);
   };
 
+  // Filtered photos for current selection
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return photos.filter((photo) => {
@@ -160,7 +169,6 @@ export default function Gallery() {
 
       if (q) {
         const hit =
-          (photo.title || '').toLowerCase().includes(q) ||
           (photo.alt || '').toLowerCase().includes(q) ||
           (photo.category || '').toLowerCase().includes(q) ||
           (photo.subcategory || '').toLowerCase().includes(q);
@@ -170,6 +178,10 @@ export default function Gallery() {
       return true;
     });
   }, [photos, selectedMain, selectedSub, searchQuery]);
+
+  // Album mode: show ONE cover photo per category until user selects a subcategory (or searches)
+  const isAlbumView = !selectedSub && !searchQuery.trim();
+  const albums = useMemo(() => buildGalleryAlbums(filtered), [filtered]);
 
   // Lightbox handlers
   const openLightbox = (index) => setLightboxIndex(index);
@@ -212,11 +224,11 @@ export default function Gallery() {
   const isFiltered = selectedMain !== null || !!searchQuery.trim();
 
   const breadcrumbParts = [];
-  if (selectedMain && activeCategoryConfig) {
+  if (selectedMain) {
     breadcrumbParts.push(selectedMain);
-    breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
+    breadcrumbParts.push(selectedSub ?? activeCategoryConfig?.allLabel ?? 'All');
   } else {
-    breadcrumbParts.push('All photos');
+    breadcrumbParts.push('All categories');
   }
   if (searchQuery.trim()) {
     breadcrumbParts.push(`"${searchQuery.trim()}"`);
@@ -248,7 +260,7 @@ export default function Gallery() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
           {/* Controls Row */}
           <div className="flex flex-col md:flex-row md:items-center gap-3">
-            {/* Two Separate Category Buttons (side by side on mobile & desktop) */}
+            {/* Two Separate Category Buttons */}
             <div
               ref={menusRef}
               className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
@@ -295,7 +307,6 @@ export default function Gallery() {
                           idx === 0 ? 'left-0' : 'right-0 md:left-0 md:right-auto'
                         }`}
                       >
-                        {/* All-of-category row */}
                         <button
                           type="button"
                           role="option"
@@ -313,10 +324,8 @@ export default function Gallery() {
                           )}
                         </button>
 
-                        {/* Thin divider under first row */}
                         <div className="my-1 border-b border-border/60" role="separator" />
 
-                        {/* Subcategory rows */}
                         {cat.subcategories.map((sub) => {
                           const isSelected = ownsSelection && selectedSub === sub;
                           return (
@@ -346,7 +355,7 @@ export default function Gallery() {
               })}
             </div>
 
-            {/* Search Input & Mobile Column Toggle: Full width below buttons on mobile, right end on desktop */}
+            {/* Search Input & Mobile Column Toggle */}
             <div className="w-full md:w-auto md:ml-auto flex items-center gap-2">
               <div className="relative flex-1 md:w-64">
                 <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -354,7 +363,7 @@ export default function Gallery() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search photos…"
+                  placeholder="Search categories…"
                   className="w-full min-h-[44px] bg-card border border-border rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all"
                 />
                 {searchQuery && (
@@ -370,35 +379,36 @@ export default function Gallery() {
                 )}
               </div>
 
-              {/* Mobile Column Grid Switcher (1-col vs 2-col) */}
-              <div className="flex sm:hidden items-center bg-card border border-border rounded-xl p-1 shrink-0 min-h-[44px]">
-                <button
-                  type="button"
-                  onClick={() => setMobileColumns(1)}
-                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                    mobileColumns === 1
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Single Column View"
-                  aria-label="Single column view"
-                >
-                  <Square className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileColumns(2)}
-                  className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                    mobileColumns === 2
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  title="Two Column View"
-                  aria-label="Two column view"
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              {!isAlbumView && (
+                <div className="flex sm:hidden items-center bg-card border border-border rounded-xl p-1 shrink-0 min-h-[44px]">
+                  <button
+                    type="button"
+                    onClick={() => setMobileColumns(1)}
+                    className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                      mobileColumns === 1
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    title="Single Column View"
+                    aria-label="Single column view"
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileColumns(2)}
+                    className={`p-2 rounded-lg transition-colors cursor-pointer ${
+                      mobileColumns === 2
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    title="Two Column View"
+                    aria-label="Two column view"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -410,14 +420,16 @@ export default function Gallery() {
             </p>
             {!loading && (
               <span className="text-[11px] text-muted-foreground/80 shrink-0 ml-2">
-                {filtered.length} {filtered.length === 1 ? 'photo' : 'photos'}
+                {isAlbumView
+                  ? `${albums.length} ${albums.length === 1 ? 'category' : 'categories'}`
+                  : `${filtered.length} ${filtered.length === 1 ? 'photo' : 'photos'}`}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      {/* Gallery Grid */}
+      {/* Gallery Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         {error && (
           <div className="rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-destructive text-sm mb-6 flex justify-between items-center">
@@ -429,85 +441,165 @@ export default function Gallery() {
         )}
 
         {loading ? (
-          <SkeletonGrid columns={mobileColumns} />
+          <SkeletonAlbums />
         ) : filtered.length === 0 ? (
           <EmptyState isFiltered={isFiltered} onReset={handleResetAll} />
-        ) : (
+        ) : isAlbumView ? (
+          /* ── Category Cover View: One Photo Per Category ── */
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${selectedMain ?? 'all'}-${selectedSub ?? 'all'}-${searchQuery}-${mobileColumns}`}
+              key={`albums-${selectedMain ?? 'all'}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25 }}
-              className={`${
-                mobileColumns === 1 ? 'columns-1' : 'columns-2'
-              } sm:columns-2 lg:columns-3 gap-2.5 space-y-2.5 sm:gap-4 sm:space-y-4 lg:gap-5 lg:space-y-5`}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
             >
-              {filtered.map((photo, index) => (
-                <div
-                  key={photo.id}
-                  className="break-inside-avoid relative rounded-xl sm:rounded-2xl overflow-hidden group cursor-pointer border border-foreground/10 hover:border-primary/40 transition-all duration-300 shadow-sm sm:shadow-md hover:shadow-2xl hover:shadow-primary/10 bg-card active:scale-[0.98] touch-manipulation"
-                  onClick={() => openLightbox(index)}
+              {albums.map((album) => (
+                <button
+                  key={album.key}
+                  type="button"
+                  onClick={() =>
+                    handleSelectCategory(
+                      album.mainCategory,
+                      album.subcategory ?? album.displayName
+                    )
+                  }
+                  className="group relative rounded-2xl overflow-hidden text-left border border-border hover:border-primary/50 bg-card shadow-md hover:shadow-2xl hover:shadow-primary/15 transition-all duration-300 cursor-pointer active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <img
-                    src={photo.url}
-                    alt={photo.alt}
-                    className="w-full h-auto max-h-52 sm:max-h-none object-cover transition-transform duration-500 group-hover:scale-104"
-                    loading="lazy"
-                  />
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
+                    <img
+                      src={album.coverPhoto.url}
+                      alt={album.displayName}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/15" />
 
-                  {/* Gradient Overlay & Captions */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent sm:opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-2.5 sm:p-5 pointer-events-none">
-                    <div className="sm:translate-y-2 sm:group-hover:translate-y-0 transition-transform duration-300">
-                      <div className="flex flex-wrap items-center gap-1 mb-1">
-                        <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-primary text-white">
-                          {photo.category}
-                        </span>
-                        {photo.subcategory && (
-                          <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded bg-white/25 text-white backdrop-blur-xs">
-                            {photo.subcategory}
-                          </span>
-                        )}
-                      </div>
+                    {/* Top Pills */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                      <span className="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-1 rounded-full bg-primary/90 text-white shadow-sm">
+                        {album.mainCategory}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/65 text-white backdrop-blur-xs border border-white/15">
+                        <Images className="w-3 h-3 text-primary" />
+                        {album.count} {album.count === 1 ? 'photo' : 'photos'}
+                      </span>
+                    </div>
 
-                      <h4 className="text-xs sm:text-base font-bold text-white leading-tight line-clamp-1 sm:line-clamp-2">
-                        {photo.title}
-                      </h4>
-                      {photo.alt && (
-                        <p className="text-white/70 text-[10px] sm:text-xs mt-0.5 line-clamp-1 sm:line-clamp-2 hidden sm:block">
-                          {photo.alt}
+                    {/* Bottom Category Name + Action Cue */}
+                    <div className="absolute bottom-0 left-0 right-0 p-5 flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-lg sm:text-xl font-black text-white leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                          {album.displayName}
+                        </h3>
+                        <p className="text-white/75 text-xs font-semibold mt-1 inline-flex items-center gap-1">
+                          <span>View gallery</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                         </p>
-                      )}
+                      </div>
                     </div>
                   </div>
-
-                  {/* Top-Left Category Pill */}
-                  <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex items-center gap-1 z-10 pointer-events-none">
-                    <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/65 text-white backdrop-blur-xs border border-white/20">
-                      {photo.subcategory || photo.category}
-                    </span>
-                    {photo.featured && (
-                      <span className="bg-amber-400 text-black text-[8px] sm:text-[9px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full shadow-xs">
-                        ★
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Zoom indicator on desktop */}
-                  <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/50 backdrop-blur-xs border border-white/20 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100">
-                    <ZoomIn className="w-3.5 h-3.5 text-white" />
-                  </div>
-                </div>
+                </button>
               ))}
             </motion.div>
           </AnimatePresence>
+        ) : (
+          /* ── Category Photos View: All Photos Under Selected Category ── */
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={handleResetAll}
+                className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-card border border-border text-xs font-bold text-foreground hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to all categories</span>
+              </button>
+
+              {selectedSub && (
+                <div className="text-right">
+                  <h2 className="text-lg sm:text-xl font-black text-foreground leading-tight">
+                    {selectedSub}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {filtered.length} {filtered.length === 1 ? 'photo' : 'photos'}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${selectedMain ?? 'all'}-${selectedSub ?? 'all'}-${searchQuery}-${mobileColumns}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className={`${
+                  mobileColumns === 1 ? 'columns-1' : 'columns-2'
+                } sm:columns-2 lg:columns-3 gap-3 space-y-3 sm:gap-4 sm:space-y-4 lg:gap-5 lg:space-y-5`}
+              >
+                {filtered.map((photo, index) => {
+                  const cleanCaption = getCleanPhotoCaption(photo);
+                  return (
+                    <div
+                      key={photo.id}
+                      className="break-inside-avoid relative rounded-xl sm:rounded-2xl overflow-hidden group cursor-pointer border border-foreground/10 hover:border-primary/40 transition-all duration-300 shadow-sm sm:shadow-md hover:shadow-2xl hover:shadow-primary/10 bg-card active:scale-[0.98] touch-manipulation"
+                      onClick={() => openLightbox(index)}
+                    >
+                      {/* Natural aspect ratio so no photo is ever stretched or distorted */}
+                      <img
+                        src={photo.url}
+                        alt={cleanCaption || photo.subcategory || photo.category}
+                        className="w-full h-auto block transition-transform duration-500 group-hover:scale-103"
+                        loading="lazy"
+                      />
+
+                      {/* Clean Category Hover Overlay (never exposes PC filenames) */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3 sm:p-5 pointer-events-none">
+                        <div className="translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-extrabold px-1.5 py-0.5 rounded bg-primary text-white">
+                              {photo.category}
+                            </span>
+                            {photo.subcategory && (
+                              <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded bg-white/25 text-white backdrop-blur-xs">
+                                {photo.subcategory}
+                              </span>
+                            )}
+                          </div>
+                          {cleanCaption && (
+                            <p className="text-white/90 text-[11px] sm:text-xs mt-1.5 line-clamp-2">
+                              {cleanCaption}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Top-Left Category Pill */}
+                      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex items-center gap-1 z-10 pointer-events-none">
+                        <span className="text-[8px] sm:text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-black/65 text-white backdrop-blur-xs border border-white/20">
+                          {photo.subcategory || photo.category}
+                        </span>
+                      </div>
+
+                      {/* Zoom indicator on desktop */}
+                      <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/50 backdrop-blur-xs border border-white/20 hidden sm:flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 scale-75 group-hover:scale-100">
+                        <ZoomIn className="w-3.5 h-3.5 text-white" />
+                      </div>
+                    </div>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
+          </div>
         )}
       </div>
 
       {/* Lightbox Modal with Mobile Touch Swipe */}
       <AnimatePresence>
-        {lightboxIndex !== null && (
+        {lightboxIndex !== null && filtered[lightboxIndex] && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -548,8 +640,8 @@ export default function Gallery() {
             >
               <img
                 src={filtered[lightboxIndex]?.url}
-                alt={filtered[lightboxIndex]?.alt}
-                className="w-full max-h-[66vh] sm:max-h-[78vh] object-contain bg-black"
+                alt={filtered[lightboxIndex]?.subcategory || filtered[lightboxIndex]?.category}
+                className="w-full max-h-[68vh] sm:max-h-[80vh] object-contain bg-black"
               />
 
               <div className="bg-gradient-to-t from-black via-black/95 to-transparent px-4 py-3 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 border-t border-white/10">
@@ -565,11 +657,11 @@ export default function Gallery() {
                     )}
                   </div>
                   <h4 className="text-white font-bold text-sm sm:text-base leading-snug truncate">
-                    {filtered[lightboxIndex]?.title}
+                    {filtered[lightboxIndex]?.subcategory || filtered[lightboxIndex]?.category}
                   </h4>
-                  {filtered[lightboxIndex]?.alt && (
+                  {getCleanPhotoCaption(filtered[lightboxIndex]) && (
                     <p className="text-white/60 text-[11px] sm:text-xs mt-0.5 line-clamp-1">
-                      {filtered[lightboxIndex]?.alt}
+                      {getCleanPhotoCaption(filtered[lightboxIndex])}
                     </p>
                   )}
                 </div>

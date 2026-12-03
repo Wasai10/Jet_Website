@@ -34,12 +34,6 @@ const inputCls =
   "w-full bg-input border border-border rounded-xl px-4 py-3 text-foreground placeholder-muted-foreground/40 text-sm outline-none focus:border-primary/50 focus:shadow-[0_0_0_3px_rgba(0,150,255,0.1)] transition-all";
 const labelCls = "text-[11px] font-semibold text-muted-foreground uppercase tracking-widest";
 
-const filenameToTitle = (f: File) =>
-  f.name
-    .replace(/\.[^.]+$/, "")
-    .replace(/[-_]/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-
 export default function PhotoModal({
   open,
   photo,
@@ -158,19 +152,20 @@ export default function PhotoModal({
   };
 
   const canSave = isCreate
-    ? files.length > 0 && !!alt.trim() && (isMulti || !!title.trim())
-    : !!title.trim() && !!alt.trim();
+    ? files.length > 0 && !!alt.trim()
+    : !!alt.trim();
 
   const handleSave = async () => {
     if (!canSave) return;
     setError("");
     setLoading(true);
     try {
+      const categoryLabel = subcategory || category || "JET Ministries Gallery";
       if (isCreate) {
         const items: UploadItem[] = files.map((f, i) => ({
           file: f,
           metadata: {
-            title: isMulti ? filenameToTitle(f) : title.trim(),
+            title: isMulti ? categoryLabel : (title.trim() || categoryLabel),
             alt: alt.trim(),
             category,
             subcategory: subcategory || undefined,
@@ -180,7 +175,7 @@ export default function PhotoModal({
         await onUpload(items);
       } else {
         await onUpdate(photo!.id, {
-          title: title.trim(),
+          title: title.trim() || categoryLabel,
           alt: alt.trim(),
           category,
           subcategory: subcategory || null,
@@ -369,22 +364,25 @@ export default function PhotoModal({
 
                         {isMulti && (
                           <p className="text-muted-foreground/60 text-[11px] mt-2.5 px-0.5">
-                            Titles are auto-generated from filenames — edit them individually after upload.
+                            Photos are labeled by their selected category — PC filenames are never shown in the gallery.
                           </p>
                         )}
                       </div>
                     )}
 
-                    {/* Title — only for single file */}
+                    {/* Title — optional for single file */}
                     {files.length === 1 && (
                       <div className="space-y-1.5">
                         <label className={labelCls}>
-                          Title <span className="text-red-400">*</span>
+                          Label{" "}
+                          <span className="normal-case text-muted-foreground/50 font-normal tracking-normal">
+                            (optional — defaults to category)
+                          </span>
                         </label>
                         <input
                           value={title}
                           onChange={(e) => setTitle(e.target.value)}
-                          placeholder="e.g. Sunday Morning Worship"
+                          placeholder={subcategory || category || "Optional label"}
                           className={inputCls}
                         />
                       </div>
@@ -505,8 +503,8 @@ export default function PhotoModal({
                       <Star
                         className={`w-4 h-4 transition-colors ${featured ? "text-amber-400 fill-amber-400" : "text-muted-foreground/50"}`}
                       />
-                      <span className="text-sm font-medium text-foreground/70">Featured Photo</span>
-                      <span className="text-xs text-muted-foreground/50 hidden sm:inline">— pinned to top of gallery</span>
+                      <span className="text-sm font-medium text-foreground/70">Category Cover Photo</span>
+                      <span className="text-xs text-muted-foreground/50 hidden sm:inline">— shown as the cover card</span>
                     </div>
                     <button
                       type="button"
