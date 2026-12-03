@@ -230,60 +230,55 @@ export default function About() {
                 </div>
             </section>
 
-            {/* 6. Ministries & Partnerships */}
+            {/* 6. Partnerships */}
             <section className="bg-foreground/5 py-20">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Our Ministries & Partnerships</h2>
-                        <p className="text-muted-foreground">Find your place to serve, grow, and connect through ministry and partnership.</p>
+                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Our Partnerships</h2>
+                        <p className="text-muted-foreground max-w-2xl mx-auto">
+                            Organizations and ministries partnering with JET Ministries International to impact generations.
+                        </p>
                     </div>
                     {ministries.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
                             <div className="w-16 h-16 rounded-2xl bg-muted border border-border flex items-center justify-center">
                                 <Layers className="w-7 h-7 text-muted-foreground/40" />
                             </div>
-                            <p className="text-foreground font-semibold">No ministries or partnerships added yet</p>
+                            <p className="text-foreground font-semibold">No partnerships added yet</p>
                             <p className="text-muted-foreground text-sm max-w-xs">
-                                Our ministries and partnership initiatives will appear here once they have been set up.
+                                Our partner organizations will appear here once they have been set up.
                             </p>
                         </div>
                     ) : (
-                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {ministries.map((min, index) => (
+                        <div className={ministries.length <= 2 ? "grid sm:grid-cols-2 gap-8 max-w-4xl mx-auto" : "grid md:grid-cols-2 lg:grid-cols-3 gap-8"}>
+                            {ministries.map((partner, index) => (
                                 <motion.div
-                                    key={min.id}
+                                    key={partner.id}
                                     initial="hidden" whileInView="visible" viewport={{ once: true }}
                                     variants={{
                                         hidden: { opacity: 0, y: 30 },
                                         visible: { opacity: 1, y: 0, transition: { delay: index * 0.1 } }
                                     }}
-                                    className="relative rounded-2xl overflow-hidden h-80 group cursor-pointer"
+                                    className="rounded-2xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-xl hover:border-primary/40 transition-all duration-300 group flex flex-col"
                                 >
-                                    {min.backgroundImage ? (
-                                        <img
-                                            src={min.backgroundImage}
-                                            alt={min.name}
-                                            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                        />
-                                    ) : (
-                                        <div className="absolute inset-0 bg-gradient-to-br from-primary/30 to-primary/10" />
-                                    )}
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
-                                    <div className="absolute bottom-0 left-0 right-0 p-6 flex items-end justify-between">
-                                        <div>
-                                            <h3 className="text-2xl font-bold mb-2 text-white">{min.name}</h3>
-                                            <p className="text-sm text-white/70">{min.description}</p>
-                                        </div>
-                                        <div className="flex flex-col items-center ml-4 shrink-0">
+                                    <div className="h-56 w-full bg-white p-6 flex items-center justify-center border-b border-border/60">
+                                        {partner.backgroundImage ? (
                                             <img
-                                                src={min.leader.image}
-                                                alt={min.leader.name}
-                                                className="w-14 h-14 rounded-full border-2 border-primary object-cover mb-2 shadow-lg"
+                                                src={partner.backgroundImage}
+                                                alt={partner.name}
+                                                className="max-w-full max-h-full object-contain transition-transform duration-500 group-hover:scale-105"
                                             />
-                                            <span className="text-[10px] uppercase font-bold text-primary text-center w-max">
-                                                Led by<br />{min.leader.name.split(' ')[0]}
-                                            </span>
-                                        </div>
+                                        ) : (
+                                            <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                                                <Layers className="w-7 h-7 text-primary/60" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="p-6 flex-1 flex flex-col justify-center text-center">
+                                        <h3 className="text-xl font-bold mb-2 text-foreground">{partner.name}</h3>
+                                        {partner.description && (
+                                            <p className="text-sm text-muted-foreground leading-relaxed">{partner.description}</p>
+                                        )}
                                     </div>
                                 </motion.div>
                             ))}

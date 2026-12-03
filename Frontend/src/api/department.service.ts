@@ -17,8 +17,8 @@ export interface Department {
   description: string;
   backgroundImage: string | null;
   bgImagePublicId: string | null;
-  leaderId: string;
-  leader: DepartmentLeader;
+  leaderId: string | null;
+  leader: DepartmentLeader | null;
   order: number;
   createdAt: string;
   updatedAt: string;
@@ -46,8 +46,17 @@ export const departmentService = {
     return data.department;
   },
 
-  async create(form: FormData): Promise<Department> {
-    const res = await fetchWithAuth(`${BASE_URL}/departments`, { method: "POST", body: form });
+  async create(form: FormData | Record<string, unknown>): Promise<Department> {
+    const isFormData = form instanceof FormData;
+    const headers: Record<string, string> = {};
+    if (!isFormData) {
+      headers["Content-Type"] = "application/json";
+    }
+    const res = await fetchWithAuth(`${BASE_URL}/departments`, {
+      method: "POST",
+      headers,
+      body: isFormData ? form : JSON.stringify(form),
+    });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error((data as { error?: string }).error ?? "Create failed.");
     return (data as { department: Department }).department;

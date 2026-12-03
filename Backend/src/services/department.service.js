@@ -8,18 +8,21 @@ const getAllDepartments = async () => {
 
 const getDepartmentById = async (id) => {
   const dept = await departmentRepository.findById(id);
-  if (!dept) throw new Error("Department not found.");
+  if (!dept) throw new Error("Partnership not found.");
   return dept;
 };
 
 const createDepartment = async ({ name, description, leaderId, order }, cloudinaryResult) => {
-  const leader = await leadershipRepository.findById(leaderId);
-  if (!leader) throw new Error("The specified leader does not exist.");
+  const normalizedLeaderId = typeof leaderId === "string" && leaderId.trim() ? leaderId.trim() : null;
+  if (normalizedLeaderId) {
+    const leader = await leadershipRepository.findById(normalizedLeaderId);
+    if (!leader) throw new Error("The specified leader does not exist.");
+  }
 
   return await departmentRepository.create({
     name: name.trim(),
-    description: description.trim(),
-    leaderId,
+    description: typeof description === "string" ? description.trim() : "",
+    leaderId: normalizedLeaderId,
     backgroundImage: cloudinaryResult ? cloudinaryResult.secure_url : null,
     bgImagePublicId: cloudinaryResult ? cloudinaryResult.public_id : null,
     order: order !== undefined ? Number(order) : 0,
@@ -29,15 +32,19 @@ const createDepartment = async ({ name, description, leaderId, order }, cloudina
 const updateDepartment = async (id, { name, description, leaderId, order }, cloudinaryResult) => {
   const existing = await getDepartmentById(id);
 
-  if (leaderId) {
-    const leader = await leadershipRepository.findById(leaderId);
-    if (!leader) throw new Error("The specified leader does not exist.");
+  let normalizedLeaderId;
+  if (leaderId !== undefined) {
+    normalizedLeaderId = typeof leaderId === "string" && leaderId.trim() ? leaderId.trim() : null;
+    if (normalizedLeaderId) {
+      const leader = await leadershipRepository.findById(normalizedLeaderId);
+      if (!leader) throw new Error("The specified leader does not exist.");
+    }
   }
 
   const data = {};
   if (name !== undefined) data.name = name.trim();
-  if (description !== undefined) data.description = description.trim();
-  if (leaderId !== undefined) data.leaderId = leaderId;
+  if (description !== undefined) data.description = typeof description === "string" ? description.trim() : "";
+  if (leaderId !== undefined) data.leaderId = normalizedLeaderId;
   if (order !== undefined) data.order = Number(order);
 
   if (cloudinaryResult) {

@@ -57,7 +57,7 @@ export default function DepartmentalLeadership() {
   const handleLeaderDelete = async (leader: Leader) => {
     const result = await jetSwal.fire({
       title: "Remove Leader?",
-      html: `Are you sure you want to remove <strong>${leader.name}</strong>?<br/><span style="font-size:0.8125rem;opacity:0.45;display:block;margin-top:4px">Departments led by this person must be reassigned first.</span>`,
+      html: `Are you sure you want to remove <strong>${leader.name}</strong>?<br/><span style="font-size:0.8125rem;opacity:0.45;display:block;margin-top:4px">This action cannot be undone.</span>`,
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Remove",
@@ -88,10 +88,10 @@ export default function DepartmentalLeadership() {
     }
   };
 
-  // ── Department handlers ────────────────────────────────────────────────────
+  // ── Partnership handlers ───────────────────────────────────────────────────
   const handleDeptSave = async (id: string | null, form: FormData | Record<string, unknown>) => {
     if (id === null) {
-      await departmentService.create(form as FormData);
+      await departmentService.create(form);
     } else {
       await departmentService.update(id, form);
     }
@@ -99,7 +99,7 @@ export default function DepartmentalLeadership() {
     await fetchAll();
     jetSwal.fire({
       icon: "success",
-      title: id === null ? "Ministry Created!" : "Ministry Updated!",
+      title: id === null ? "Partnership Added!" : "Partnership Updated!",
       timer: 2200,
       showConfirmButton: false,
     });
@@ -107,7 +107,7 @@ export default function DepartmentalLeadership() {
 
   const handleDeptDelete = async (dept: Department) => {
     const result = await jetSwal.fire({
-      title: "Remove Ministry?",
+      title: "Remove Partnership?",
       html: `Are you sure you want to remove <strong>${dept.name}</strong>?<br/><span style="font-size:0.8125rem;opacity:0.45;display:block;margin-top:4px">This action cannot be undone.</span>`,
       icon: "warning",
       showCancelButton: true,
@@ -124,7 +124,7 @@ export default function DepartmentalLeadership() {
     if (!result.isConfirmed) return;
 
     jetSwal.fire({
-      title: "Removing ministry…",
+      title: "Removing partnership…",
       allowOutsideClick: false,
       showConfirmButton: false,
       customClass: { popup: "jet-swal-popup", title: "jet-swal-title" },
@@ -149,8 +149,7 @@ export default function DepartmentalLeadership() {
   const filteredDepts = departments.filter(
     (d) =>
       d.name.toLowerCase().includes(search.toLowerCase()) ||
-      d.description.toLowerCase().includes(search.toLowerCase()) ||
-      d.leader.name.toLowerCase().includes(search.toLowerCase())
+      (d.description ?? "").toLowerCase().includes(search.toLowerCase())
   );
 
   const editLeader = leaderModal === "new" || leaderModal === null ? null : leaderModal;
@@ -167,7 +166,7 @@ export default function DepartmentalLeadership() {
         <div>
           <h2 className="text-xl font-bold text-foreground">Departmental Leadership</h2>
           <p className="text-muted-foreground text-sm mt-0.5">
-            {leaders.length} leaders · {departments.length} ministries & partnerships
+            {leaders.length} leaders · {departments.length} partnerships
           </p>
         </div>
 
@@ -179,7 +178,7 @@ export default function DepartmentalLeadership() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={activeTab === "leaders" ? "Search leaders…" : "Search ministries & partnerships…"}
+              placeholder={activeTab === "leaders" ? "Search leaders…" : "Search partnerships…"}
               className="bg-transparent text-sm text-foreground placeholder-muted-foreground/40 outline-none w-full"
             />
           </div>
@@ -208,7 +207,7 @@ export default function DepartmentalLeadership() {
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0096FF] hover:bg-[#0080ee] text-white text-sm font-semibold transition-all shadow-[0_0_16px_rgba(0,150,255,0.25)] cursor-pointer"
             >
               <FolderPlus className="w-4 h-4" />
-              <span>Add Ministry / Partnership</span>
+              <span>Add Partnership</span>
             </button>
           )}
         </div>
@@ -223,7 +222,7 @@ export default function DepartmentalLeadership() {
       >
         {[
           { key: "leaders" as Tab, label: "Leaders", icon: Users, count: leaders.length },
-          { key: "departments" as Tab, label: "Ministries & Partnerships", icon: Layers, count: departments.length },
+          { key: "departments" as Tab, label: "Partnerships", icon: Layers, count: departments.length },
         ].map(({ key, label, icon: Icon, count }) => (
           <button
             key={key}
@@ -281,7 +280,7 @@ export default function DepartmentalLeadership() {
             <p className="text-muted-foreground/60 text-xs">
               {activeTab === "leaders"
                 ? `Showing ${filteredLeaders.length} of ${leaders.length} leaders`
-                : `Showing ${filteredDepts.length} of ${departments.length} ministries & partnerships`}
+                : `Showing ${filteredDepts.length} of ${departments.length} partnerships`}
             </p>
           </div>
         )}
@@ -298,7 +297,6 @@ export default function DepartmentalLeadership() {
       <DepartmentModal
         open={deptModal !== null}
         department={editDept}
-        leaders={leaders}
         onClose={() => setDeptModal(null)}
         onSave={handleDeptSave}
       />

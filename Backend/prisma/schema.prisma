@@ -177,16 +177,16 @@ model Leadership {
 }
 
 model Department {
-  id              String     @id @default(uuid())
+  id              String      @id @default(uuid())
   name            String
-  description     String     @db.Text
-  backgroundImage String?    // Cloudinary URL for ministry card background
-  bgImagePublicId String?    @unique
-  leaderId        String
-  leader          Leadership @relation(fields: [leaderId], references: [id])
-  order           Int        @default(0)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  description     String      @db.Text
+  backgroundImage String?     // Partner logo or image URL
+  bgImagePublicId String?     @unique
+  leaderId        String?
+  leader          Leadership? @relation(fields: [leaderId], references: [id], onDelete: SetNull)
+  order           Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
 
 model MinistryDocument {

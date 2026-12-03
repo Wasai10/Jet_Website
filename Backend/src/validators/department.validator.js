@@ -5,12 +5,18 @@ const validateDepartmentCreate = (req, res, next) => {
     return res.status(400).json({ error: "Name is required and must be at least 2 characters." });
   }
 
-  if (!description || typeof description !== "string" || description.trim().length < 10) {
-    return res.status(400).json({ error: "Description is required and must be at least 10 characters." });
+  if (description !== undefined && description !== null && typeof description !== "string") {
+    return res.status(400).json({ error: "Description must be text." });
   }
+  req.body.description = typeof description === "string" ? description.trim() : "";
 
-  if (!leaderId || typeof leaderId !== "string" || leaderId.trim().length === 0) {
-    return res.status(400).json({ error: "A leader is required for every department." });
+  if (leaderId !== undefined && leaderId !== null) {
+    if (typeof leaderId !== "string") {
+      return res.status(400).json({ error: "Invalid leader ID." });
+    }
+    req.body.leaderId = leaderId.trim() || null;
+  } else {
+    req.body.leaderId = null;
   }
 
   if (order !== undefined && order !== null && order !== "") {
@@ -31,12 +37,18 @@ const validateDepartmentUpdate = (req, res, next) => {
     return res.status(400).json({ error: "Name must be at least 2 characters." });
   }
 
-  if (description !== undefined && (typeof description !== "string" || description.trim().length < 10)) {
-    return res.status(400).json({ error: "Description must be at least 10 characters." });
+  if (description !== undefined && description !== null && typeof description !== "string") {
+    return res.status(400).json({ error: "Description must be text." });
+  }
+  if (typeof description === "string") {
+    req.body.description = description.trim();
   }
 
-  if (leaderId !== undefined && (!leaderId || typeof leaderId !== "string" || leaderId.trim().length === 0)) {
-    return res.status(400).json({ error: "A leader is required for every department." });
+  if (leaderId !== undefined) {
+    if (leaderId !== null && typeof leaderId !== "string") {
+      return res.status(400).json({ error: "Invalid leader ID." });
+    }
+    req.body.leaderId = typeof leaderId === "string" ? leaderId.trim() || null : null;
   }
 
   if (order !== undefined && order !== null && order !== "") {
