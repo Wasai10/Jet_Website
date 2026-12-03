@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { galleryService } from '@/api/gallery.service';
-import { MINISTRY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
+import { GALLERY_CATEGORIES, getCategoryConfig } from '@/constants/ministryCategories';
 import { buildGalleryAlbums, groupAlbumsByMainCategory, getCleanPhotoCaption } from '@/lib/galleryAlbums';
 
 // ── Skeletons ─────────────────────────────────────────────────────────────────
@@ -266,7 +266,7 @@ export default function Gallery() {
               ref={menusRef}
               className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
             >
-              {MINISTRY_CATEGORIES.map((cat, idx) => {
+              {GALLERY_CATEGORIES.map((cat, idx) => {
                 const isOpen = openMenu === cat.label;
                 const ownsSelection = selectedMain === cat.label;
                 const buttonLabel =

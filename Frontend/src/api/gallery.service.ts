@@ -1,5 +1,5 @@
 import { request, tokenStore, authService } from "./auth.service";
-import { MINISTRY_CATEGORIES } from "@/constants/ministryCategories";
+import { GALLERY_CATEGORIES } from "@/constants/ministryCategories";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
 export const MAX_GALLERY_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -110,16 +110,16 @@ export interface GalleryCategoryConfig {
   subcategories: readonly string[];
 }
 
-export const GALLERY_STRUCTURE: GalleryCategoryConfig[] = MINISTRY_CATEGORIES.map((cat) => ({
+export const GALLERY_STRUCTURE: GalleryCategoryConfig[] = GALLERY_CATEGORIES.map((cat) => ({
   id: cat.id,
   name: cat.label,
   allLabel: cat.allLabel,
   subcategories: cat.subcategories,
 }));
 
-export const MAIN_CATEGORIES: string[] = MINISTRY_CATEGORIES.map((cat) => cat.label);
+export const MAIN_CATEGORIES: string[] = GALLERY_CATEGORIES.map((cat) => cat.label);
 
-export const ALL_SUBCATEGORIES: string[] = MINISTRY_CATEGORIES.flatMap((cat) => [
+export const ALL_SUBCATEGORIES: string[] = GALLERY_CATEGORIES.flatMap((cat) => [
   ...cat.subcategories,
 ]);
 

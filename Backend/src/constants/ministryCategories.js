@@ -45,8 +45,25 @@ const RECURRING_SUBCATEGORY_SCHEDULES = {
 
 const VALID_MAIN_CATEGORIES = MINISTRY_CATEGORIES.map((c) => c.label);
 
+const GALLERY_EXCLUDED_SUBCATEGORIES = new Set([
+  "Morning Devotion",
+  "Virtual Fellowship",
+]);
+
+const GALLERY_CATEGORIES = MINISTRY_CATEGORIES.map((cat) => ({
+  ...cat,
+  subcategories: cat.subcategories.filter(
+    (sub) => !GALLERY_EXCLUDED_SUBCATEGORIES.has(sub)
+  ),
+}));
+
 const getSubcategoriesForMain = (mainCategory) => {
   const found = MINISTRY_CATEGORIES.find((c) => c.label === mainCategory);
+  return found ? found.subcategories : [];
+};
+
+const getGallerySubcategoriesForMain = (mainCategory) => {
+  const found = GALLERY_CATEGORIES.find((c) => c.label === mainCategory);
   return found ? found.subcategories : [];
 };
 
@@ -56,6 +73,14 @@ const isValidCategoryPair = (mainCategory, subcategory) => {
   if (!VALID_MAIN_CATEGORIES.includes(mainCategory)) return false;
   if (!subcategory) return true;
   return getSubcategoriesForMain(mainCategory).includes(subcategory);
+};
+
+const isValidGalleryCategoryPair = (mainCategory, subcategory) => {
+  if (!mainCategory && !subcategory) return true;
+  if (!mainCategory && subcategory) return false;
+  if (!VALID_MAIN_CATEGORIES.includes(mainCategory)) return false;
+  if (!subcategory) return true;
+  return getGallerySubcategoriesForMain(mainCategory).includes(subcategory);
 };
 
 const getRecurringSchedule = (eventOrSubcategory) => {
@@ -81,10 +106,13 @@ const isEventUpcoming = (event) => {
 
 module.exports = {
   MINISTRY_CATEGORIES,
+  GALLERY_CATEGORIES,
   RECURRING_SUBCATEGORY_SCHEDULES,
   VALID_MAIN_CATEGORIES,
   getSubcategoriesForMain,
+  getGallerySubcategoriesForMain,
   isValidCategoryPair,
+  isValidGalleryCategoryPair,
   getRecurringSchedule,
   isEventUpcoming,
 };

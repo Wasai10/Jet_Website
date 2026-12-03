@@ -1,7 +1,7 @@
 const {
   VALID_MAIN_CATEGORIES,
-  getSubcategoriesForMain,
-  isValidCategoryPair,
+  getGallerySubcategoriesForMain,
+  isValidGalleryCategoryPair,
 } = require("../constants/ministryCategories");
 
 const validateCategoryFields = (req, res, { requireCategory = false } = {}) => {
@@ -49,8 +49,8 @@ const validateCategoryFields = (req, res, { requireCategory = false } = {}) => {
       });
       return false;
     }
-    if (!isValidCategoryPair(resolvedCategory, subcategory)) {
-      const allowed = getSubcategoriesForMain(resolvedCategory).join(", ");
+    if (!isValidGalleryCategoryPair(resolvedCategory, subcategory)) {
+      const allowed = getGallerySubcategoriesForMain(resolvedCategory).join(", ");
       res.status(400).json({
         error: `Invalid subcategory for ${resolvedCategory}. Allowed: ${allowed}.`,
       });

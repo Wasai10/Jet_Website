@@ -57,6 +57,18 @@ export type Subcategory = MainCategoryConfig["subcategories"][number];
 
 export const MAIN_CATEGORY_LABELS: MainCategory[] = MINISTRY_CATEGORIES.map((c) => c.label);
 
+const GALLERY_EXCLUDED_SUBCATEGORIES = new Set<string>([
+  "Morning Devotion",
+  "Virtual Fellowship",
+]);
+
+export const GALLERY_CATEGORIES = MINISTRY_CATEGORIES.map((cat) => ({
+  ...cat,
+  subcategories: cat.subcategories.filter(
+    (sub) => !GALLERY_EXCLUDED_SUBCATEGORIES.has(sub)
+  ),
+}));
+
 export function getCategoryConfig(mainCategory?: string | null): MainCategoryConfig | undefined {
   if (!mainCategory) return undefined;
   return MINISTRY_CATEGORIES.find((c) => c.label === mainCategory);

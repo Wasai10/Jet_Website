@@ -16,7 +16,7 @@ import {
   type UpdatePhotoPayload,
 } from "@/api/gallery.service";
 import {
-  MINISTRY_CATEGORIES,
+  GALLERY_CATEGORIES,
   getCategoryConfig,
   type MainCategory,
 } from "@/constants/ministryCategories";
@@ -268,7 +268,7 @@ export default function AdminGallery() {
           ref={menusRef}
           className="grid grid-cols-2 md:flex md:items-center gap-2.5 sm:gap-3"
         >
-          {MINISTRY_CATEGORIES.map((cat, idx) => {
+          {GALLERY_CATEGORIES.map((cat, idx) => {
             const isOpen = openMenu === cat.label;
             const ownsSelection = selectedMain === cat.label;
             const buttonLabel =
