@@ -4,8 +4,10 @@ import type { Event } from "@/api/events.service";
 import {
   eventUsesReminder,
   getEventMeetingLink,
+  getNextMondayOccurrence,
   getRecurringSchedule,
   isEventUpcoming,
+  isPausedEvent,
 } from "@/constants/ministryCategories";
 
 interface Props {
@@ -56,6 +58,7 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
           {events.map((event, i) => {
             const upcoming = isEventUpcoming(event);
             const recurring = getRecurringSchedule(event);
+            const paused = isPausedEvent(event);
             const usesReminder = eventUsesReminder(event);
             const meetingLink = getEventMeetingLink(event);
             return (
@@ -110,7 +113,21 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
 
                 {/* Date Range & Time */}
                 <td className="px-4 py-3.5 whitespace-nowrap">
-                  {recurring ? (
+                  {paused ? (
+                    <p className="text-amber-400 text-xs font-semibold">
+                      Resumes next year 2027
+                    </p>
+                  ) : recurring?.isWeeklyMonday ? (
+                    <>
+                      <p className="text-primary text-xs font-semibold inline-flex items-center gap-1.5">
+                        <Repeat className="w-3.5 h-3.5 shrink-0" />
+                        <span>Every Monday</span>
+                      </p>
+                      <p className="text-muted-foreground text-[11px]">
+                        Next: {formatDate(getNextMondayOccurrence().toISOString())}
+                      </p>
+                    </>
+                  ) : recurring ? (
                     <p className="text-primary text-xs font-semibold inline-flex items-center gap-1.5">
                       <Repeat className="w-3.5 h-3.5 shrink-0" />
                       <span>{recurring.label}</span>
@@ -127,8 +144,12 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                       )}
                     </>
                   )}
-                  {event.time && (
-                    <p className="text-amber-400/90 text-[11px] mt-0.5 font-medium">Time: {event.time}</p>
+                  {paused ? (
+                    <p className="text-muted-foreground text-[11px] mt-0.5">Time: To be communicated</p>
+                  ) : (
+                    event.time && (
+                      <p className="text-amber-400/90 text-[11px] mt-0.5 font-medium">Time: {event.time}</p>
+                    )
                   )}
                 </td>
 
@@ -154,18 +175,22 @@ export default function EventTable({ events, onEdit, onDelete, onViewRsvps }: Pr
                 <td className="px-4 py-3.5">
                   <span
                     className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg border ${
-                      upcoming
-                        ? "bg-primary/15 text-primary border-primary/30"
-                        : "bg-slate-500/15 text-slate-400 border-slate-500/25"
+                      paused
+                        ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                        : upcoming
+                          ? "bg-primary/15 text-primary border-primary/30"
+                          : "bg-slate-500/15 text-slate-400 border-slate-500/25"
                     }`}
                   >
-                    {upcoming ? "Upcoming" : "Past"}
+                    {paused ? "Resumes 2027" : upcoming ? "Upcoming" : "Past"}
                   </span>
                 </td>
 
                 {/* Registrations / Meeting Link */}
                 <td className="px-4 py-3.5">
-                  {usesReminder ? (
+                  {paused ? (
+                    <span className="text-xs text-muted-foreground">Static (2027)</span>
+                  ) : usesReminder ? (
                     meetingLink ? (
                       <a
                         href={meetingLink}

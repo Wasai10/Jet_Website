@@ -10,10 +10,12 @@ import { eventsService } from '@/api/events.service';
 import {
   MINISTRY_CATEGORIES,
   getCategoryConfig,
+  getNextMondayOccurrence,
   getRecurringSchedule,
   getEventMeetingLink,
   eventUsesReminder,
   isEventUpcoming,
+  isPausedEvent,
 } from '@/constants/ministryCategories';
 import { buildGoogleCalendarUrl } from '@/lib/eventReminders';
 
@@ -55,7 +57,7 @@ function fmtDate(iso) {
 }
 
 function parseDateParts(iso) {
-  const d = new Date(iso);
+  const d = iso instanceof Date ? iso : new Date(iso);
   return {
     day:   String(d.getDate()).padStart(2, '0'),
     month: d.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(),
@@ -86,6 +88,16 @@ function getEventCover(event, index = 0) {
 
 function formatDateRange(event) {
   const recurring = getRecurringSchedule(event);
+  if (recurring?.isWeeklyMonday) {
+    const nextMon = getNextMondayOccurrence();
+    const formatted = nextMon.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    return `Every Monday · Next: ${formatted}`;
+  }
   if (recurring) return recurring.label;
   const startStr = fmtDate(event.date);
   if (event.endDate) {
@@ -156,14 +168,21 @@ function OwnershipBadge({ isJet }) {
 // ── Event Card Component ──────────────────────────────────────────────────────
 
 function EventCard({ event, index }) {
+  const paused = isPausedEvent(event);
   const isPast = !isEventUpcoming(event);
-  const cfg = isPast ? TYPE.PAST : TYPE.UPCOMING;
+  const cfg = paused
+    ? { label: 'Resumes 2027', color: '#F59E0B' }
+    : isPast
+      ? TYPE.PAST
+      : TYPE.UPCOMING;
   const cover = getEventCover(event, index);
   const recurring = getRecurringSchedule(event);
   const meetingLink = getEventMeetingLink(event);
   const usesReminder = eventUsesReminder(event);
   const googleCalUrl = usesReminder ? buildGoogleCalendarUrl(event) : null;
-  const { day, month, year } = parseDateParts(event.date);
+  const { day, month, year } = recurring?.isWeeklyMonday
+    ? parseDateParts(getNextMondayOccurrence())
+    : parseDateParts(event.date);
   const isJet = checkIsJetEvent(event);
   const dateRangeText = formatDateRange(event);
 
@@ -184,14 +203,14 @@ function EventCard({ event, index }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
 
         {/* Date Overlay */}
-        {recurring ? (
+        {paused ? (
           <div className="absolute bottom-3 left-4 flex items-end gap-2">
             <span className="text-3xl font-black text-white leading-none drop-shadow">
-              {recurring.shortBadge}
+              2027
             </span>
             <div className="flex flex-col mb-0.5 drop-shadow">
-              <span className="text-[11px] font-extrabold leading-tight text-[#0096FF]">
-                {recurring.subBadge}
+              <span className="text-[11px] font-extrabold leading-tight text-amber-400">
+                RESUMES NEXT YEAR
               </span>
             </div>
           </div>
@@ -199,7 +218,9 @@ function EventCard({ event, index }) {
           <div className="absolute bottom-3 left-4 flex items-end gap-2">
             <span className="text-4xl font-black text-white leading-none drop-shadow">{day}</span>
             <div className="flex flex-col mb-0.5 drop-shadow">
-              <span className="text-xs font-extrabold leading-tight text-[#0096FF]">{month}</span>
+              <span className="text-xs font-extrabold leading-tight text-[#0096FF]">
+                {recurring?.isWeeklyMonday ? `${month} · MON` : month}
+              </span>
               <span className="text-white/60 text-[10px] leading-tight">{year}</span>
             </div>
           </div>
@@ -233,23 +254,30 @@ function EventCard({ event, index }) {
         <div className="mt-auto pt-3 border-t border-border space-y-1.5 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium text-foreground/80">
             <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className="truncate">{dateRangeText}</span>
+            <span className="truncate">{paused ? 'Resumes next year 2027' : dateRangeText}</span>
           </div>
 
-          {event.time && (
+          {paused ? (
             <div className="flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span>Time: {event.time}</span>
+              <span>Time: To be communicated</span>
             </div>
+          ) : (
+            event.time && (
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Time: {event.time}</span>
+              </div>
+            )
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-1.5 min-w-0">
               <MapPin className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-              <span className="truncate">{event.location}</span>
+              <span className="truncate">{paused ? 'Venue: To be communicated' : event.location}</span>
             </div>
 
-            {!isPast && (
+            {!isPast && !paused && (
               usesReminder ? (
                 <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                   {meetingLink && (
@@ -296,6 +324,7 @@ function EventCard({ event, index }) {
 function FeaturedHeroEvent({ event }) {
   const cover = getEventCover(event, 0);
   const isJet = checkIsJetEvent(event);
+  const paused = isPausedEvent(event);
   const isPast = !isEventUpcoming(event);
   const meetingLink = getEventMeetingLink(event);
   const usesReminder = eventUsesReminder(event);
@@ -337,23 +366,30 @@ function FeaturedHeroEvent({ event }) {
         <div className="flex flex-wrap items-center gap-6 text-sm text-white/90 mb-8">
           <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10">
             <Calendar className="w-4 h-4 text-[#0096FF]" />
-            <span className="font-semibold">{dateRangeText}</span>
+            <span className="font-semibold">{paused ? 'Resumes next year 2027' : dateRangeText}</span>
           </div>
 
-          {event.time && (
+          {paused ? (
             <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10">
               <Clock className="w-4 h-4 text-amber-400" />
-              <span>Time: {event.time}</span>
+              <span>Time: To be communicated</span>
             </div>
+          ) : (
+            event.time && (
+              <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10">
+                <Clock className="w-4 h-4 text-amber-400" />
+                <span>Time: {event.time}</span>
+              </div>
+            )
           )}
 
           <div className="flex items-center gap-2 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10">
             <MapPin className="w-4 h-4 text-teal-400" />
-            <span>{event.location}</span>
+            <span>{paused ? 'Venue: To be communicated' : event.location}</span>
           </div>
         </div>
 
-        {!isPast && (
+        {!isPast && !paused && (
           usesReminder ? (
             <div className="flex flex-wrap items-center gap-3">
               {meetingLink && (

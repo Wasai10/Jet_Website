@@ -1,4 +1,8 @@
-import { getEventMeetingLink, getRecurringSchedule } from "@/constants/ministryCategories";
+import {
+  getEventMeetingLink,
+  getNextMondayOccurrence,
+  getRecurringSchedule,
+} from "@/constants/ministryCategories";
 
 interface ReminderEventLike {
   title: string;
@@ -58,22 +62,14 @@ function parseTimeRange(
   };
 }
 
-function getNextMondayDate(): Date {
-  const now = new Date();
-  const day = now.getDay(); // 0 = Sun, 1 = Mon
-  const daysUntilMonday = day === 1 ? 0 : (8 - day) % 7;
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilMonday);
-  return next;
-}
-
 function formatLocalStamp(d: Date, hour: number, minute: number): string {
   return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(hour)}${pad(minute)}00`;
 }
 
 function getBaseOccurrenceDate(event: ReminderEventLike): Date {
   const recurring = getRecurringSchedule(event);
-  if (recurring?.rrule.includes("BYDAY=MO")) {
-    return getNextMondayDate();
+  if (recurring?.isWeeklyMonday || recurring?.rrule.includes("BYDAY=MO")) {
+    return getNextMondayOccurrence();
   }
   if (event.date) {
     const parsed = new Date(event.date);

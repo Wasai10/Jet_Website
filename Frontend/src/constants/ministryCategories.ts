@@ -30,23 +30,29 @@ export interface RecurringSchedule {
   subBadge: string;
   defaultMeetingLink?: string;
   usesReminderInsteadOfRsvp?: boolean;
+  isWeeklyMonday?: boolean;
+  isPausedUntilNextYear?: boolean;
+  pausedNotice?: string;
   rrule: string;
 }
 
 export const RECURRING_SUBCATEGORY_SCHEDULES: Record<string, RecurringSchedule> = {
   "Morning Devotion": {
-    label: "Recurrent on Mondays",
+    label: "Every Monday",
     shortBadge: "MON",
     subBadge: "EVERY MONDAY",
     defaultMeetingLink: "https://meet.google.com/iyk-rvrh-tvw",
     usesReminderInsteadOfRsvp: true,
+    isWeeklyMonday: true,
     rrule: "FREQ=WEEKLY;BYDAY=MO",
   },
   "Virtual Fellowship": {
-    label: "Once a month",
-    shortBadge: "1×",
-    subBadge: "ONCE A MONTH",
+    label: "Resumes next year (2027)",
+    shortBadge: "2027",
+    subBadge: "RESUMES 2027",
     usesReminderInsteadOfRsvp: false,
+    isPausedUntilNextYear: true,
+    pausedNotice: "Resumes next year 2027",
     rrule: "FREQ=MONTHLY",
   },
 };
@@ -78,6 +84,31 @@ export function getSubcategoriesForMain(mainCategory?: string | null): readonly 
   return getCategoryConfig(mainCategory)?.subcategories ?? [];
 }
 
+/**
+ * Computes the real upcoming Monday in East African Time (UTC+3 / Africa/Nairobi).
+ * If today is Monday before 05:30 EAT, returns today; otherwise rolls forward to the next Monday.
+ */
+export function getNextMondayOccurrence(now: Date = new Date()): Date {
+  // Convert current instant into EAT (UTC+3) wall-clock date/time
+  const eatMs = now.getTime() + 3 * 60 * 60 * 1000;
+  const eat = new Date(eatMs);
+  const day = eat.getUTCDay(); // 0 = Sun, 1 = Mon, ...
+  const hour = eat.getUTCHours();
+  const minute = eat.getUTCMinutes();
+
+  let daysUntilMonday = (8 - day) % 7;
+  // If today is Monday and Morning Devotion (5:00-5:30 AM EAT) has already ended, advance 7 days
+  if (day === 1 && (hour > 5 || (hour === 5 && minute >= 30))) {
+    daysUntilMonday = 7;
+  }
+
+  return new Date(
+    eat.getUTCFullYear(),
+    eat.getUTCMonth(),
+    eat.getUTCDate() + daysUntilMonday
+  );
+}
+
 export function getRecurringSchedule(
   eventOrSubcategory?: string | { subcategory?: string | null; title?: string | null } | null
 ): RecurringSchedule | null {
@@ -92,7 +123,17 @@ export function getRecurringSchedule(
   if (titleLower.includes("morning devotion")) {
     return RECURRING_SUBCATEGORY_SCHEDULES["Morning Devotion"];
   }
+  if (titleLower.includes("virtual conference") || titleLower.includes("virtual fellowship")) {
+    return RECURRING_SUBCATEGORY_SCHEDULES["Virtual Fellowship"];
+  }
   return null;
+}
+
+export function isPausedEvent(event?: {
+  subcategory?: string | null;
+  title?: string | null;
+} | null): boolean {
+  return Boolean(getRecurringSchedule(event)?.isPausedUntilNextYear);
 }
 
 export function getEventMeetingLink(event?: {
@@ -100,7 +141,7 @@ export function getEventMeetingLink(event?: {
   subcategory?: string | null;
   title?: string | null;
 } | null): string | null {
-  if (!event) return null;
+  if (!event || isPausedEvent(event)) return null;
   const direct = event.meetingLink?.trim();
   if (direct) return direct;
   return getRecurringSchedule(event)?.defaultMeetingLink ?? null;
@@ -111,7 +152,7 @@ export function eventUsesReminder(event?: {
   subcategory?: string | null;
   title?: string | null;
 } | null): boolean {
-  if (!event) return false;
+  if (!event || isPausedEvent(event)) return false;
   if (getRecurringSchedule(event)?.usesReminderInsteadOfRsvp) return true;
   return Boolean(event.meetingLink?.trim());
 }

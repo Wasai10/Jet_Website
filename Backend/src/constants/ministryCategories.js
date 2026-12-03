@@ -26,7 +26,7 @@ const MINISTRY_CATEGORIES = [
 
 const RECURRING_SUBCATEGORY_SCHEDULES = {
   "Morning Devotion": {
-    label: "Recurrent on Mondays",
+    label: "Every Monday",
     shortBadge: "MON",
     subBadge: "EVERY MONDAY",
     defaultMeetingLink: "https://meet.google.com/iyk-rvrh-tvw",
@@ -34,11 +34,12 @@ const RECURRING_SUBCATEGORY_SCHEDULES = {
     rrule: "FREQ=WEEKLY;BYDAY=MO",
   },
   "Virtual Fellowship": {
-    label: "Once a month",
-    shortBadge: "1×",
-    subBadge: "ONCE A MONTH",
+    label: "Resumes next year (2027)",
+    shortBadge: "2027",
+    subBadge: "RESUMES 2027",
     defaultMeetingLink: null,
     usesReminderInsteadOfRsvp: false,
+    isPausedUntilNextYear: true,
     rrule: "FREQ=MONTHLY",
   },
 };
