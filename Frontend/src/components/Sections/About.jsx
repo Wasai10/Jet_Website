@@ -1,27 +1,32 @@
 import React from 'react'
 import { motion } from 'framer-motion'
-import { Eye, Target, Users, HeartHandshake, BookOpen, Globe } from 'lucide-react'
+import { Eye, Target, Users, HeartHandshake, Globe, GraduationCap, Briefcase, Award } from 'lucide-react'
 
-const ministryHighlights = [
+const ministryGoals = [
     {
-        title: 'Hope & Restoration',
-        description: 'Finding hope, renewal and strength through Jesus Christ.',
+        title: 'Evangelism & Mission',
+        description: 'Advancing the Christian faith and values through preaching, fellowship, mentorship, and discipleship.',
+        icon: Globe,
+    },
+    {
+        title: 'Family Values',
+        description: 'Advocating for godly family life, healthy relationships, marriage, and victorious Christian living.',
         icon: HeartHandshake,
     },
     {
-        title: 'The Word of God',
-        description: 'Growing in faith through biblical truth and teaching.',
-        icon: BookOpen,
+        title: 'Career Development',
+        description: 'Promoting education, career seminars, and mentorship to empower young people toward their dreams.',
+        icon: GraduationCap,
     },
     {
-        title: 'Fellowship & Worship',
-        description: 'Building Christ-centred relationships and worshipping together.',
-        icon: Users,
+        title: 'Economic Empowerment',
+        description: 'Spearheading entrepreneurship, investment, and socio-economic development projects in the community.',
+        icon: Briefcase,
     },
     {
-        title: 'Evangelism & Outreach',
-        description: "Sharing the Gospel and reaching communities with Christ's love.",
-        icon: Globe,
+        title: 'Leadership & Governance',
+        description: 'Identifying, training, and equipping responsible leaders and stewards to impact society.',
+        icon: Award,
     },
 ]
 
@@ -144,18 +149,18 @@ export default function About() {
                     whileInView="visible"
                     viewport={{ once: true, amount: 0.2 }}
                     variants={{
-                        visible: { transition: { staggerChildren: 0.15 } }
+                        visible: { transition: { staggerChildren: 0.12 } }
                     }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-6xl mx-auto"
+                    className="flex flex-wrap justify-center gap-3 sm:gap-4 max-w-6xl mx-auto"
                 >
-                    {ministryHighlights.map(({ title, description, icon: Icon }) => (
+                    {ministryGoals.map(({ title, description, icon: Icon }) => (
                         <motion.div
                             key={title}
                             variants={{
                                 hidden: { opacity: 0, y: 30 },
                                 visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
                             }}
-                            className="flex items-start gap-3 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-3 sm:p-3.5 rounded-xl shadow-md w-full text-left cursor-default select-text"
+                            className="flex items-start gap-3 bg-foreground/5 backdrop-blur-sm border border-foreground/10 p-3.5 sm:p-4 rounded-xl shadow-md w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.75rem)] text-left cursor-default select-text"
                         >
                             {/* Icon Container */}
                             <div className="w-8 h-8 rounded-full bg-[#0096FF]/10 border border-[#0096FF]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
