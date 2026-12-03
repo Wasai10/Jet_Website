@@ -95,6 +95,46 @@ export function buildGalleryAlbums(photos: Photo[]): GalleryAlbum[] {
   return orderedAlbums;
 }
 
+export interface GalleryAlbumGroup {
+  mainCategory: string;
+  albums: GalleryAlbum[];
+}
+
+/**
+ * Separates albums into ordered main-category sections (JET EVENTS, PARTNERSHIPS, etc.)
+ * so subcategories like Abacy Feed a Widow Initiative and SGK stay neatly grouped under their parent.
+ */
+export function groupAlbumsByMainCategory(albums: GalleryAlbum[]): GalleryAlbumGroup[] {
+  const groups = new Map<string, GalleryAlbum[]>();
+
+  for (const album of albums) {
+    const existing = groups.get(album.mainCategory);
+    if (existing) {
+      existing.push(album);
+    } else {
+      groups.set(album.mainCategory, [album]);
+    }
+  }
+
+  const ordered: GalleryAlbumGroup[] = [];
+  const consumed = new Set<string>();
+
+  for (const cat of MINISTRY_CATEGORIES) {
+    const list = groups.get(cat.label);
+    if (list && list.length > 0) {
+      consumed.add(cat.label);
+      ordered.push({ mainCategory: cat.label, albums: list });
+    }
+  }
+
+  for (const [mainCategory, list] of groups.entries()) {
+    if (consumed.has(mainCategory) || list.length === 0) continue;
+    ordered.push({ mainCategory, albums: list });
+  }
+
+  return ordered;
+}
+
 /**
  * Returns a clean caption only when alt text is meaningful (not a duplicate of the category name
  * and not a raw PC/camera filename).
