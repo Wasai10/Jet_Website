@@ -27,10 +27,9 @@ import EventModal from "./components/EventModal";
 import EventRsvpModal from "./components/EventRsvpModal";
 
 type ModalTarget = Event | "new" | null;
-type TimeFilter = "ALL" | "UPCOMING" | "PAST";
+type TimeFilter = "UPCOMING" | "PAST";
 
 const TIME_OPTIONS: { key: TimeFilter; label: string }[] = [
-  { key: "ALL", label: "All" },
   { key: "UPCOMING", label: "Upcoming" },
   { key: "PAST", label: "Past" },
 ];
@@ -42,7 +41,7 @@ export default function AdminEvents() {
   const [search, setSearch] = useState("");
   const [selectedMain, setSelectedMain] = useState<MainCategory | null>(null);
   const [selectedSub, setSelectedSub] = useState<string | null>(null);
-  const [timeFilter, setTimeFilter] = useState<TimeFilter>("ALL");
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>("UPCOMING");
   const [openMenu, setOpenMenu] = useState<MainCategory | null>(null);
   const [modalTarget, setModalTarget] = useState<ModalTarget>(null);
   const [rsvpEvent, setRsvpEvent] = useState<Event | null>(null);
@@ -104,7 +103,7 @@ export default function AdminEvents() {
   const handleResetFilters = () => {
     setSelectedMain(null);
     setSelectedSub(null);
-    setTimeFilter("ALL");
+    setTimeFilter("UPCOMING");
     setSearch("");
     setOpenMenu(null);
   };
@@ -217,19 +216,15 @@ export default function AdminEvents() {
 
   const activeCategoryConfig = getCategoryConfig(selectedMain);
   const activeTimeLabel =
-    TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? "All";
-  const hasActiveFilter = selectedMain !== null || timeFilter !== "ALL" || !!search.trim();
+    TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? "Upcoming";
+  const hasActiveFilter = selectedMain !== null || !!search.trim();
 
   const breadcrumbParts: string[] = [];
   if (selectedMain && activeCategoryConfig) {
     breadcrumbParts.push(selectedMain);
     breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
-  } else {
-    breadcrumbParts.push("All events");
   }
-  if (timeFilter !== "ALL") {
-    breadcrumbParts.push(activeTimeLabel);
-  }
+  breadcrumbParts.push(activeTimeLabel);
 
   const editEvent = modalTarget === "new" || modalTarget === null ? null : modalTarget;
 
@@ -383,7 +378,7 @@ export default function AdminEvents() {
           <div
             role="group"
             aria-label="Filter events by time"
-            className="w-full grid grid-cols-3 md:w-auto md:ml-auto md:inline-flex items-center p-1 rounded-xl bg-background/60 border border-border gap-1"
+            className="w-full grid grid-cols-2 md:w-auto md:ml-auto md:inline-flex items-center p-1 rounded-xl bg-background/60 border border-border gap-1"
           >
             {TIME_OPTIONS.map((opt) => {
               const active = timeFilter === opt.key;

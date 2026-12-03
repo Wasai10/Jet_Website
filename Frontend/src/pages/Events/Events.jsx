@@ -34,7 +34,6 @@ const TYPE = {
 };
 
 const TIME_OPTIONS = [
-  { key: 'ALL', label: 'All' },
   { key: 'UPCOMING', label: 'Upcoming' },
   { key: 'PAST', label: 'Past' },
 ];
@@ -439,7 +438,7 @@ export default function Events() {
   const [error, setError] = useState('');
   const [selectedMain, setSelectedMain] = useState(null);
   const [selectedSub, setSelectedSub] = useState(null);
-  const [timeFilter, setTimeFilter] = useState('ALL');
+  const [timeFilter, setTimeFilter] = useState('UPCOMING');
   const [openMenu, setOpenMenu] = useState(null);
 
   const menusRef = useRef(null);
@@ -497,7 +496,7 @@ export default function Events() {
   const handleResetAll = () => {
     setSelectedMain(null);
     setSelectedSub(null);
-    setTimeFilter('ALL');
+    setTimeFilter('UPCOMING');
     setOpenMenu(null);
   };
 
@@ -529,22 +528,18 @@ export default function Events() {
   }, [events, selectedMain, selectedSub, timeFilter]);
 
   const activeCategoryConfig = getCategoryConfig(selectedMain);
-  const isViewingAllDefault = selectedMain === null && timeFilter === 'ALL';
+  const isViewingDefault = selectedMain === null && timeFilter === 'UPCOMING';
   const featuredHero = filtered.find((e) => e.featured) || filtered[0];
 
   const activeTimeLabel =
-    TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? 'All';
+    TIME_OPTIONS.find((opt) => opt.key === timeFilter)?.label ?? 'Upcoming';
 
   const breadcrumbParts = [];
   if (selectedMain && activeCategoryConfig) {
     breadcrumbParts.push(selectedMain);
     breadcrumbParts.push(selectedSub ?? activeCategoryConfig.allLabel);
-  } else {
-    breadcrumbParts.push('All events');
   }
-  if (timeFilter !== 'ALL') {
-    breadcrumbParts.push(activeTimeLabel);
-  }
+  breadcrumbParts.push(activeTimeLabel);
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-clip">
@@ -676,7 +671,7 @@ export default function Events() {
             <div
               role="group"
               aria-label="Filter events by time"
-              className="w-full grid grid-cols-3 md:w-auto md:ml-auto md:inline-flex items-center p-1 rounded-xl bg-card border border-border gap-1"
+              className="w-full grid grid-cols-2 md:w-auto md:ml-auto md:inline-flex items-center p-1 rounded-xl bg-card border border-border gap-1"
             >
               {TIME_OPTIONS.map((opt) => {
                 const active = timeFilter === opt.key;
@@ -730,7 +725,7 @@ export default function Events() {
           <EmptyState onReset={handleResetAll} />
         ) : (
           <div>
-            {featuredHero && isViewingAllDefault && (
+            {featuredHero && isViewingDefault && (
               <FeaturedHeroEvent event={featuredHero} />
             )}
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
