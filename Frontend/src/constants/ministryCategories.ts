@@ -8,6 +8,7 @@ export const MINISTRY_CATEGORIES = [
       "Morning Devotion",
       "Virtual Fellowship",
       "House Fellowships",
+      "Impact Conference",
     ],
   },
   {
