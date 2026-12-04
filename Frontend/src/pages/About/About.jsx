@@ -230,11 +230,11 @@ export default function About() {
                 </div>
             </section>
 
-            {/* 6. Partnerships */}
+            {/* 6. Partners */}
             <section className="bg-foreground/5 py-20">
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Our Partnerships</h2>
+                        <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Our Partners</h2>
                         <p className="text-muted-foreground max-w-2xl mx-auto">
                             Organizations and ministries partnering with JET Ministries International to impact generations.
                         </p>
@@ -244,7 +244,7 @@ export default function About() {
                             <div className="w-16 h-16 rounded-2xl bg-muted border border-border flex items-center justify-center">
                                 <Layers className="w-7 h-7 text-muted-foreground/40" />
                             </div>
-                            <p className="text-foreground font-semibold">No partnerships added yet</p>
+                            <p className="text-foreground font-semibold">No partners added yet</p>
                             <p className="text-muted-foreground text-sm max-w-xs">
                                 Our partner organizations will appear here once they have been set up.
                             </p>
