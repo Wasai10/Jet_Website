@@ -145,7 +145,7 @@ export default function DepartmentModal({ open, department, onClose, onSave }: P
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Stella Generation Kenya"
+                    placeholder="e.g. Stellar Generation Kenya"
                     className={inputCls}
                   />
                 </div>
